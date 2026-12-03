@@ -27,6 +27,31 @@ def number_arg(name, cast=float):
         raise ApiError(f'Параметр «{name}» має бути числом', 400)
 
 
+def pagination_args(default_per_page=10):
+    """Повертає валідні page/per_page і перевіряє межі."""
+    page_arg = number_arg('page', int)
+    per_page_arg = number_arg('per_page', int)
+    page = 1 if page_arg is None else page_arg
+    per_page = default_per_page if per_page_arg is None else per_page_arg
+    if page < 1 or not 1 <= per_page <= 100:
+        raise ApiError('page має бути ≥ 1, per_page — від 1 до 100', 400)
+    return page, per_page
+
+
+def paginated(items, page, per_page):
+    total = len(items)
+    start = (page - 1) * per_page
+    return {
+        'data': items[start:start + per_page],
+        'meta': {
+            'page': page,
+            'per_page': per_page,
+            'total': total,
+            'pages': -(-total // per_page),
+        },
+    }
+
+
 def product_filters_from_request():
     sort = request.args.get('sort', 'id')
     if sort not in SORTS:

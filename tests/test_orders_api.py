@@ -98,3 +98,40 @@ def test_update_order_status_returns_200(client):
 
     assert response.status_code == 200
     assert response.get_json()["status"] == "Відправлено"
+
+
+def test_orders_support_v1_pagination(client):
+    product_id = create_test_product(client)
+    for _ in range(15):
+        create_test_order(client, product_id)
+
+    response = client.get("/api/v1/orders?page=2&per_page=12")
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert len(body["data"]) == 3
+    assert body["meta"]["total"] == 15
+    assert body["meta"]["pages"] == 2
+
+
+def test_orders_support_v2_pagination(client):
+    product_id = create_test_product(client)
+    for _ in range(13):
+        create_test_order(client, product_id)
+
+    response = client.get("/api/v2/orders?page=2&per_page=12")
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert len(body["data"]) == 1
+    assert body["meta"]["page"] == 2
+    assert body["meta"]["per_page"] == 12
+    assert body["meta"]["total"] == 13
+
+
+def test_pagination_rejects_invalid_parameters(client):
+    response = client.get("/api/v2/products?page=0&per_page=12")
+    assert response.status_code == 400
+
+    response = client.get("/api/v2/orders?page=1&per_page=101")
+    assert response.status_code == 400

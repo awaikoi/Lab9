@@ -62,7 +62,12 @@ def list_products():
         schema: {$ref: '#/definitions/Error'}
     """
     rows = models.get_products(**product_filters_from_request())
-    return jsonify([product_to_dict(r) for r in rows]), 200
+    products = [product_to_dict(r) for r in rows]
+    if request.args.get('page') is not None or request.args.get('per_page') is not None:
+        from .helpers import paginated, pagination_args
+        page, per_page = pagination_args(default_per_page=12)
+        return jsonify(paginated(products, page, per_page)), 200
+    return jsonify(products), 200
 
 
 @api_v1.route('/products/<int:product_id>', methods=['GET'])
