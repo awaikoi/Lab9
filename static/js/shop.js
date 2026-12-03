@@ -4,9 +4,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const products = document.getElementById('products');
     const pagination = document.getElementById('pagination');
 
-    let page = 1;
+    const initialParams = new URLSearchParams(window.location.search);
+    let page = Math.max(1, Number(initialParams.get('page')) || 1);
+    let perPage = [12, 24, 48].includes(
+        Number(initialParams.get('per_page'))
+    ) ? Number(initialParams.get('per_page')) : 12;
     let requestNumber = 0;
     let searchTimer;
+
+    form.elements.per_page.value = String(perPage);
 
     async function loadCategories() {
         const response = await apiFetch(
@@ -166,6 +172,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadProducts() {
         const currentRequest = ++requestNumber;
+        perPage = Number(form.elements.per_page.value) || 12;
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', page);
+        url.searchParams.set('per_page', perPage);
+        window.history.replaceState({}, '', url);
 
         const min = form.elements.min_price.value;
         const max = form.elements.max_price.value;
@@ -181,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const params = new URLSearchParams();
 
         params.set('page', page);
-        params.set('per_page', 12);
+        params.set('per_page', perPage);
 
         const fields = [
             ['q', 'q'],
@@ -213,6 +224,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (currentRequest !== requestNumber) return;
 
             products.replaceChildren();
+
+            if (page > response.meta.pages && response.meta.pages > 0) {
+                page = response.meta.pages;
+                loadProducts();
+                return;
+            }
 
             if (!response.data.length) {
                 products.textContent = 'Товарів не знайдено.';

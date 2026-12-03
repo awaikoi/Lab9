@@ -1,10 +1,40 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('adminProducts');
+    const pagination = document.getElementById('adminProductsPagination');
+    let page = 1;
+
+    function renderPagination(meta) {
+        pagination.replaceChildren();
+        const makeButton = (text, targetPage, disabled) => {
+            const button = document.createElement('button');
+            button.textContent = text;
+            button.disabled = disabled;
+            button.className =
+                `h-10 min-w-10 rounded-xl border px-3 text-sm font-semibold ${
+                    targetPage === page
+                        ? 'border-accent bg-accent text-white'
+                        : 'border-line bg-surface text-ink/70'
+                }`;
+            button.onclick = () => {
+                page = targetPage;
+                loadProducts();
+            };
+            return button;
+        };
+        pagination.append(makeButton('←', page - 1, page <= 1));
+        for (let i = 1; i <= meta.pages; i++) {
+            pagination.append(makeButton(String(i), i, i === page));
+        }
+        pagination.append(makeButton('→', page + 1, page >= meta.pages));
+    }
 
     async function loadProducts() {
         try {
-            const products = await apiFetch('/api/v1/products');
+            const response = await apiFetch(
+                `/api/v2/products?page=${page}&per_page=12`
+            );
+            const products = response.data;
 
             root.replaceChildren();
 
@@ -104,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 root.append(card);
             });
+            renderPagination(response.meta);
 
         } catch (error) {
             root.replaceChildren();

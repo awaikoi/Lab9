@@ -47,6 +47,10 @@ def list_orders():
     if status and status not in models.ORDER_STATUSES:
         raise ApiError('Невідомий статус', 400, {'allowed': models.ORDER_STATUSES})
     rows = [dict(r) for r in models.get_orders() if not status or r['status'] == status]
+    if request.args.get('page') is not None or request.args.get('per_page') is not None:
+        from .helpers import paginated, pagination_args
+        page, per_page = pagination_args(default_per_page=12)
+        return jsonify(paginated(rows, page, per_page)), 200
     return jsonify(rows), 200
 
 

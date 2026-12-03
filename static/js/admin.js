@@ -5,6 +5,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const filter = document.getElementById('statusFilter');
     const statistics = document.getElementById('statistics');
+    const pagination = document.getElementById('ordersPagination');
+    let orderPage = 1;
 
     function makeStatusBadge(status) {
         const badge = document.createElement('span');
@@ -53,13 +55,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadOrders() {
-        const query = filter.value
-        ? `?status=${encodeURIComponent(filter.value)}`
-        : '';
+        const params = new URLSearchParams({
+            page: orderPage,
+            per_page: 12
+        });
+        if (filter.value) {
+            params.set('status', filter.value);
+        }
 
-        const data = await apiFetch(
-            `/api/v1/orders${query}`
+        const response = await apiFetch(
+            `/api/v2/orders?${params}`
         );
+        const data = response.data;
 
         orders.replaceChildren();
 
@@ -151,6 +158,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
             orders.append(row);
         });
+        renderOrdersPagination(response.meta);
+    }
+
+    function renderOrdersPagination(meta) {
+        pagination.replaceChildren();
+
+        const makeButton = (text, targetPage, disabled) => {
+            const button = document.createElement('button');
+            button.textContent = text;
+            button.disabled = disabled;
+            button.className =
+                `h-10 min-w-10 rounded-xl border px-3 text-sm font-semibold ${
+                    targetPage === orderPage
+                        ? 'border-accent bg-accent text-white'
+                        : 'border-line bg-surface text-ink/70'
+                }`;
+            button.onclick = () => {
+                orderPage = targetPage;
+                loadOrders().catch(error => renderError(orders, error, loadOrders));
+            };
+            return button;
+        };
+
+        pagination.append(makeButton('←', orderPage - 1, orderPage <= 1));
+        for (let i = 1; i <= meta.pages; i++) {
+            pagination.append(makeButton(String(i), i, i === orderPage));
+        }
+        pagination.append(makeButton('→', orderPage + 1, orderPage >= meta.pages));
     }
 
     async function loadFeedback() {
@@ -292,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     filter.addEventListener('change', () => {
+        orderPage = 1;
         loadOrders().catch(error => {
             renderError(orders, error, loadOrders);
         });

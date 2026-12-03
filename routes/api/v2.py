@@ -3,7 +3,12 @@ from flask import jsonify
 import models
 from . import api_v2
 from .errors import ApiError
-from .helpers import number_arg, product_filters_from_request, product_to_dict
+from .helpers import (
+    paginated,
+    pagination_args,
+    product_filters_from_request,
+    product_to_dict,
+)
 
 
 @api_v2.route('/health', methods=['GET'])
@@ -39,18 +44,26 @@ def list_products_v2():
         description: Некоректний параметр
         schema: {$ref: '#/definitions/Error'}
     """
-    page = number_arg('page', int) or 1
-    per_page = number_arg('per_page', int) or 10
-    if page < 1 or not 1 <= per_page <= 100:
-        raise ApiError('page має бути ≥ 1, per_page — від 1 до 100', 400)
+    page, per_page = pagination_args(default_per_page=12)
     rows = models.get_products(**product_filters_from_request())
-    total = len(rows)
-    start = (page - 1) * per_page
-    return jsonify({
-        'data': [product_to_dict(r) for r in rows[start:start + per_page]],
-        'meta': {'page': page, 'per_page': per_page, 'total': total,
-                 'pages': -(-total // per_page)},
-    }), 200
+    products = [product_to_dict(r) for r in rows]
+    return jsonify(paginated(products, page, per_page)), 200
+
+
+@api_v2.route('/orders', methods=['GET'])
+def list_orders_v2():
+    """Список замовлень з пагінацією."""
+    from flask import request
+
+    page, per_page = pagination_args(default_per_page=12)
+    status = request.args.get('status')
+    if status and status not in models.ORDER_STATUSES:
+        raise ApiError('Невідомий статус', 400, {'allowed': models.ORDER_STATUSES})
+    rows = [
+        dict(r) for r in models.get_orders()
+        if not status or r['status'] == status
+    ]
+    return jsonify(paginated(rows, page, per_page)), 200
 
 
 @api_v2.route('/categories', methods=['GET'])
