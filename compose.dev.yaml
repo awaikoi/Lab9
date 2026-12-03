@@ -1,0 +1,19 @@
+# Development: без Nginx, код підключено bind mount, увімкнено debug
+# Запуск: docker compose -f compose.dev.yaml up --build
+services:
+  web:
+    build: .
+    container_name: flask_app_dev
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE=/app/data/db.sqlite
+      - FLASK_DEBUG=1
+      - SECRET_KEY=dev-secret-key
+    volumes:
+      - .:/app
+      - sqlite_data:/app/data
+    command: python app.py
+
+volumes:
+  sqlite_data:
