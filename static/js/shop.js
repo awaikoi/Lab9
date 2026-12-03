@@ -49,9 +49,18 @@ document.addEventListener('DOMContentLoaded', () => {
             image.classList.add('hidden');
         }
 
+        const detailLink = document.createElement('a');
+        detailLink.href = `/product/${product.id}`;
+        detailLink.className = 'block';
+        detailLink.append(image);
+
         const name = document.createElement('h2');
         name.textContent = product.name;
         name.className = 'mt-4 px-1 text-base font-bold leading-6';
+        const nameLink = document.createElement('a');
+        nameLink.href = `/product/${product.id}`;
+        nameLink.className = 'hover:text-accent';
+        nameLink.append(name);
 
         const category = document.createElement('p');
         category.textContent =
@@ -59,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         category.className = 'mt-1 px-1 text-xs text-ink/50';
 
-        card.append(image);
+        card.append(detailLink);
 
         const discountWrap = document.createElement('div');
         discountWrap.className = 'mt-3 flex min-h-7 items-center px-1';
@@ -84,7 +93,14 @@ document.addEventListener('DOMContentLoaded', () => {
             discountWrap.append(oldPrice, discount);
         }
 
-        card.append(name, category, discountWrap);
+        card.append(nameLink, category, discountWrap);
+
+        if (Number(product.stock) <= 0) {
+            const availability = document.createElement('p');
+            availability.textContent = 'Немає в наявності';
+            availability.className = 'mt-2 px-1 text-sm font-semibold text-red-700';
+            card.append(availability);
+        }
 
         const price = document.createElement('p');
 
@@ -96,12 +112,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = document.createElement('button');
 
         button.type = 'button';
-        button.textContent = 'В кошик';
+        const inStock = Number(product.stock) > 0;
+        button.textContent = inStock ? 'В кошик' : 'Немає в наявності';
+        button.disabled = !inStock;
 
         button.className =
-            'mt-1 w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(136,19,55,.12)] hover:bg-[#9f1239]';
+            'mt-1 w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(136,19,55,.12)] hover:bg-[#9f1239] disabled:cursor-not-allowed disabled:opacity-50';
 
         button.addEventListener('click', () => {
+            if (!inStock) return;
             Cart.add(product.id);
 
             showToast(
@@ -110,7 +129,13 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         });
 
-        card.append(price, button);
+        const detailButton = document.createElement('a');
+        detailButton.href = `/product/${product.id}`;
+        detailButton.textContent = 'Детальніше';
+        detailButton.className =
+            'mt-1 block w-full rounded-xl border border-accent/30 px-4 py-3 text-center text-sm font-bold text-accent transition hover:bg-accent/5';
+
+        card.append(price, detailButton, button);
 
         return card;
     }

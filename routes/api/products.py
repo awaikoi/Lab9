@@ -16,6 +16,7 @@ PRODUCT_RULES = {
     'price': {'type': (int, float), 'required': True, 'min': 0},
     'image': {'type': str, 'max_len': 500, 'allow_empty': True},
     'discount_percent': {'type': (int, float), 'min': 0, 'max': 100},
+    'stock': {'type': int, 'min': 0},
     'category_id': {'type': int, 'nullable': True, 'min': 1},
 }
 
@@ -36,6 +37,7 @@ def _save(product_id, v):
     models.update_product(
         product_id, v['name'], round(v['price'], 2), image=v['image'],
         discount_percent=v['discount_percent'], category_id=v['category_id'],
+        stock=v['stock'],
     )
 
 
@@ -107,6 +109,7 @@ def create_product():
           price: {type: number, example: 15999}
           image: {type: string}
           discount_percent: {type: number, example: 10}
+          stock: {type: integer, example: 25}
           category_id: {type: integer}
       Product:
         type: object
@@ -115,6 +118,7 @@ def create_product():
           name: {type: string}
           price: {type: number}
           discount_percent: {type: number}
+          stock: {type: integer}
           final_price: {type: number}
           category_id: {type: integer}
           category_name: {type: string}
@@ -132,6 +136,7 @@ def create_product():
     new_id = models.add_product(
         data['name'], round(data['price'], 2), image=data.get('image', ''),
         discount_percent=data.get('discount_percent', 0), category_id=data.get('category_id'),
+        stock=data.get('stock', 0),
     )
     return (jsonify(product_to_dict(models.get_product(new_id))), 201,
             {'Location': url_for('api_v1.get_product', product_id=new_id)})
@@ -161,6 +166,7 @@ def replace_product(product_id):
     _save(product_id, {
         'name': data['name'], 'price': data['price'], 'image': data.get('image', ''),
         'discount_percent': data.get('discount_percent', 0), 'category_id': data.get('category_id'),
+        'stock': data.get('stock', 0),
     })
     return jsonify(product_to_dict(models.get_product(product_id))), 200
 
@@ -193,6 +199,7 @@ def patch_product(product_id):
     current = {
         'name': row['name'], 'price': row['price'], 'image': row['image'] or '',
         'discount_percent': row['discount_percent'], 'category_id': row['category_id'],
+        'stock': row['stock'],
     }
     _save(product_id, {**current, **data})
     return jsonify(product_to_dict(models.get_product(product_id))), 200

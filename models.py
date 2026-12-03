@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS products (
     image_data    BLOB,
     image_mimetype TEXT,
     discount_percent REAL NOT NULL DEFAULT 0 CHECK (discount_percent BETWEEN 0 AND 100),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
 );
 
@@ -101,6 +102,8 @@ def init_db():
         db.execute('ALTER TABLE products ADD COLUMN discount_percent REAL NOT NULL DEFAULT 0')
     if 'category_id' not in product_columns:
         db.execute('ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL')
+    if 'stock' not in product_columns:
+        db.execute('ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0)')
 
     order_columns = {row['name'] for row in db.execute('PRAGMA table_info(orders)')}
     if 'subtotal' not in order_columns:
@@ -188,33 +191,46 @@ def get_products_by_ids(ids):
 
 
 def add_product(name, price, image='', image_data=None, image_mimetype=None,
-                discount_percent=0, category_id=None):
+                discount_percent=0, category_id=None, stock=0):
     db = get_db()
     with db:
         cur = db.execute(
-            'INSERT INTO products (name, price, image, image_data, image_mimetype, discount_percent, category_id) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (name, price, image, image_data, image_mimetype, discount_percent, category_id),
+            'INSERT INTO products (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock),
         )
         return cur.lastrowid
 
 
 def update_product(product_id, name, price, image='', image_data=None, image_mimetype=None,
-                   discount_percent=0, category_id=None):
+                   discount_percent=0, category_id=None, stock=None):
     db = get_db()
     with db:
         if image_data is None:
             # Якщо новий файл не вибрали, залишаємо попереднє зображення.
-            db.execute(
-                'UPDATE products SET name = ?, price = ?, image = ?, discount_percent = ?, category_id = ? WHERE id = ?',
-                (name, price, image, discount_percent, category_id, product_id),
-            )
+            if stock is None:
+                db.execute(
+                    'UPDATE products SET name = ?, price = ?, image = ?, discount_percent = ?, category_id = ? WHERE id = ?',
+                    (name, price, image, discount_percent, category_id, product_id),
+                )
+            else:
+                db.execute(
+                    'UPDATE products SET name = ?, price = ?, image = ?, discount_percent = ?, category_id = ?, stock = ? WHERE id = ?',
+                    (name, price, image, discount_percent, category_id, stock, product_id),
+                )
         else:
-            db.execute(
-                'UPDATE products SET name = ?, price = ?, image = ?, '
-                'image_data = ?, image_mimetype = ?, discount_percent = ?, category_id = ? WHERE id = ?',
-                (name, price, image, image_data, image_mimetype, discount_percent, category_id, product_id),
-            )
+            if stock is None:
+                db.execute(
+                    'UPDATE products SET name = ?, price = ?, image = ?, '
+                    'image_data = ?, image_mimetype = ?, discount_percent = ?, category_id = ? WHERE id = ?',
+                    (name, price, image, image_data, image_mimetype, discount_percent, category_id, product_id),
+                )
+            else:
+                db.execute(
+                    'UPDATE products SET name = ?, price = ?, image = ?, '
+                    'image_data = ?, image_mimetype = ?, discount_percent = ?, category_id = ?, stock = ? WHERE id = ?',
+                    (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock, product_id),
+                )
 
 
 def delete_product(product_id):
@@ -387,21 +403,35 @@ delete_promo = delete_promocode
 
 
 def create_order(email, address, cart, promo_code=None):
-    products = get_products_by_ids(cart.keys())
-    if not products:
-        raise ValueError('Кошик порожній')
-
-    subtotal = round(sum(effective_product_price(p) * cart[p['id']] for p in products), 2)
-    promo = None
-    promo_discount = 0
-    if promo_code:
-        promo, error = validate_promocode(promo_code, subtotal)
-        if error:
-            raise ValueError(error)
-        promo_discount = calculate_promocode_discount(promo, subtotal)
-    total = round(max(0, subtotal - promo_discount), 2)
     db = get_db()
     with db:
+        db.execute('BEGIN IMMEDIATE')
+        products = get_products_by_ids(cart.keys())
+        if not products:
+            raise ValueError('Кошик порожній')
+
+        subtotal = round(sum(effective_product_price(p) * cart[p['id']] for p in products), 2)
+        promo = None
+        promo_discount = 0
+        if promo_code:
+            promo, error = validate_promocode(promo_code, subtotal)
+            if error:
+                raise ValueError(error)
+            promo_discount = calculate_promocode_discount(promo, subtotal)
+        total = round(max(0, subtotal - promo_discount), 2)
+
+        for product in products:
+            quantity = cart[product['id']]
+            updated = db.execute(
+                'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?',
+                (quantity, product['id'], quantity),
+            )
+            if updated.rowcount != 1:
+                raise ValueError(
+                    f'Недостатньо товару «{product["name"]}» у наявності. '
+                    f'Залишок: {product["stock"]}.'
+                )
+
         cur = db.execute(
             'INSERT INTO orders (email, address, total_price, status, date, subtotal, discount_amount, promo_code) '
             'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
