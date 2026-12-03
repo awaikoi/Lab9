@@ -22,6 +22,25 @@ def cart():
     return render_template('cart.html')
 
 
+@shop_bp.route('/product/<int:product_id>')
+def product(product_id):
+    item = models.get_product(product_id)
+    if item is None:
+        abort(404)
+
+    image_url = (
+        f'/products/{product_id}/image'
+        if item['image_data']
+        else item['image']
+    )
+    return render_template(
+        'product.html',
+        product=item,
+        image_url=image_url,
+        final_price=models.effective_product_price(item),
+    )
+
+
 @shop_bp.route('/products/<int:product_id>/image')
 def product_image(product_id):
     product = models.get_product(product_id)

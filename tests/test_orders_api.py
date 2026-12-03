@@ -3,7 +3,8 @@ def create_test_product(client):
         "/api/v1/products",
         json={
             "name": "Тестовий товар",
-            "price": 50
+            "price": 50,
+            "stock": 100
         }
     )
 
@@ -35,6 +36,58 @@ def test_create_order_returns_201(client):
 
     assert response.status_code == 201
     assert response.get_json()["total_price"] == 100
+    assert client.get(f"/api/v1/products/{product_id}").get_json()["stock"] == 98
+
+
+def test_create_order_rejects_insufficient_stock_without_creating_order(client):
+    product_id = client.post(
+        "/api/v1/products",
+        json={"name": "Обмежений товар", "price": 50, "stock": 1},
+    ).get_json()["id"]
+
+    response = create_test_order(client, product_id)
+
+    assert response.status_code == 400
+    assert "Недостатньо" in response.get_json()["error"]["message"]
+    assert client.get(f"/api/v1/products/{product_id}").get_json()["stock"] == 1
+    assert client.get("/api/v1/orders").get_json() == []
+
+
+def test_create_order_rolls_back_all_stock_changes_when_one_item_is_unavailable(client):
+    first_id = client.post(
+        "/api/v1/products",
+        json={"name": "Перший товар", "price": 50, "stock": 2},
+    ).get_json()["id"]
+    second_id = client.post(
+        "/api/v1/products",
+        json={"name": "Другий товар", "price": 50, "stock": 1},
+    ).get_json()["id"]
+
+    response = client.post(
+        "/api/v1/orders",
+        json={
+            "email": "buyer@example.com",
+            "address": "м. Луцьк",
+            "items": [
+                {"product_id": first_id, "quantity": 1},
+                {"product_id": second_id, "quantity": 2},
+            ],
+        },
+    )
+
+    assert response.status_code == 400
+    assert client.get(f"/api/v1/products/{first_id}").get_json()["stock"] == 2
+    assert client.get(f"/api/v1/products/{second_id}").get_json()["stock"] == 1
+    assert client.get("/api/v1/orders").get_json() == []
+
+
+def test_create_product_rejects_negative_stock(client):
+    response = client.post(
+        "/api/v1/products",
+        json={"name": "Товар", "price": 50, "stock": -1},
+    )
+
+    assert response.status_code == 400
 
 
 def test_create_order_with_invalid_email_returns_400(client):

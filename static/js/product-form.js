@@ -93,6 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
         form.elements.discount_percent.value =
             product.discount_percent;
 
+        form.elements.stock.value = product.stock;
+
         form.elements.image.value = product.image || '';
         existingImageUrl = product.image_url || '';
 
@@ -116,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const discount = Number(
             fields.discount_percent.value || 0
         );
+        const stock = Number(fields.stock.value);
 
         const image = fields.image.value.trim();
         const file = fields.image_file.files[0];
@@ -132,6 +135,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (discount < 0 || discount > 100) {
             errors.textContent = 'Знижка має бути від 0 до 100%.';
+            return;
+        }
+
+        if (!Number.isInteger(stock) || stock < 0) {
+            errors.textContent = 'Залишок має бути цілим невід’ємним числом.';
             return;
         }
 
@@ -162,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             price,
             image,
             discount_percent: discount,
+            stock,
             category_id: category.value
                 ? Number(category.value)
                 : null

@@ -55,6 +55,50 @@ def test_create_product_returns_201(client):
     assert response.get_json()["name"] == "Чай"
 
 
+def test_product_stock_can_be_created_and_updated(client):
+    created = client.post(
+        "/api/v1/products",
+        json={"name": "Чай", "price": 50, "stock": 5},
+    )
+    product_id = created.get_json()["id"]
+
+    assert created.get_json()["stock"] == 5
+
+    updated = client.patch(
+        f"/api/v1/products/{product_id}",
+        json={"stock": 8},
+    )
+
+    assert updated.status_code == 200
+    assert updated.get_json()["stock"] == 8
+
+
+def test_product_page_shows_large_image_and_discounted_price(client):
+    created = client.post(
+        "/api/v1/products",
+        json={
+            "name": "Знижений товар",
+            "price": 100,
+            "discount_percent": 15,
+            "image": "https://example.com/product.jpg",
+            "stock": 2,
+        },
+    )
+    product_id = created.get_json()["id"]
+
+    response = client.get(f"/product/{product_id}")
+
+    assert response.status_code == 200
+    assert b"https://example.com/product.jpg" in response.data
+    assert b"85.00 \xd0\xb3\xd1\x80\xd0\xbd" in response.data
+    assert b"100.00 \xd0\xb3\xd1\x80\xd0\xbd" in response.data
+    assert b"-15%" in response.data
+
+
+def test_product_page_returns_404_for_missing_product(client):
+    assert client.get("/product/999999").status_code == 404
+
+
 def test_create_product_with_invalid_price_returns_400(client):
     response = client.post(
         "/api/v1/products",
