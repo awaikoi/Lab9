@@ -4,15 +4,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const products = document.getElementById('products');
     const pagination = document.getElementById('pagination');
 
-    const initialParams = new URLSearchParams(window.location.search);
-    let page = Math.max(1, Number(initialParams.get('page')) || 1);
-    let perPage = [12, 24, 48].includes(
-        Number(initialParams.get('per_page'))
-    ) ? Number(initialParams.get('per_page')) : 12;
+    let page = 1;
+    let perPage = 12;
     let requestNumber = 0;
     let searchTimer;
 
-    form.elements.per_page.value = String(perPage);
+    function restoreFiltersFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const requestedPage = Number(params.get('page'));
+        const requestedPerPage = Number(params.get('per_page'));
+        const sortValues = Array.from(form.elements.sort.options)
+            .map(option => option.value);
+
+        page = Number.isInteger(requestedPage) && requestedPage > 0
+            ? requestedPage
+            : 1;
+        perPage = [12, 24, 48].includes(requestedPerPage)
+            ? requestedPerPage
+            : 12;
+
+        form.elements.q.value = params.get('q') || '';
+        form.elements.category.value =
+            params.get('category_id') || params.get('category') || '';
+        form.elements.min_price.value = params.get('min_price') || '';
+        form.elements.max_price.value = params.get('max_price') || '';
+        form.elements.sort.value = sortValues.includes(params.get('sort'))
+            ? params.get('sort')
+            : 'id';
+        form.elements.per_page.value = String(perPage);
+        form.elements.on_sale.checked =
+            ['1', 'true'].includes((params.get('on_sale') || '').toLowerCase());
+    }
 
     async function loadCategories() {
         const response = await apiFetch(
@@ -198,10 +220,6 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadProducts() {
         const currentRequest = ++requestNumber;
         perPage = Number(form.elements.per_page.value) || 12;
-        const url = new URL(window.location.href);
-        url.searchParams.set('page', page);
-        url.searchParams.set('per_page', perPage);
-        window.history.replaceState({}, '', url);
 
         const min = form.elements.min_price.value;
         const max = form.elements.max_price.value;
@@ -238,6 +256,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (form.elements.on_sale.checked) {
             params.set('on_sale', 'true');
         }
+
+        const url = new URL(window.location.href);
+        url.search = params.toString();
+        window.history.replaceState({}, '', url);
 
         try {
             setLoading(true);
@@ -312,7 +334,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 0);
     });
 
+    window.addEventListener('popstate', () => {
+        restoreFiltersFromUrl();
+        loadProducts();
+    });
+
     loadCategories()
-        .then(loadProducts)
+        .then(() => {
+            restoreFiltersFromUrl();
+            return loadProducts();
+        })
         .catch(error => showToast(error.message, 'error'));
 });

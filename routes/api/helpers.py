@@ -63,6 +63,8 @@ def product_filters_from_request():
         'max_price': number_arg('max_price'),
         'on_sale': request.args.get('on_sale', '').lower() in ('1', 'true'),
         'sort': sort,
+        'include_inactive': request.args.get('include_inactive', '').lower()
+        in ('1', 'true'),
     }
 
 

@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS products (
     image_mimetype TEXT,
     discount_percent REAL NOT NULL DEFAULT 0 CHECK (discount_percent BETWEEN 0 AND 100),
     stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
-    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
+    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -104,6 +105,11 @@ def init_db():
         db.execute('ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL')
     if 'stock' not in product_columns:
         db.execute('ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0)')
+    if 'is_active' not in product_columns:
+        db.execute(
+            'ALTER TABLE products ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 '
+            'CHECK (is_active IN (0, 1))'
+        )
 
     order_columns = {row['name'] for row in db.execute('PRAGMA table_info(orders)')}
     if 'subtotal' not in order_columns:
@@ -138,10 +144,10 @@ def delete_feedback(feedback_id):
 
 
 def get_products(search='', category_id=None, min_price=None, max_price=None,
-                 on_sale=False, sort='id'):
+                 on_sale=False, sort='id', include_inactive=False):
     """Пошук і фільтрація товарів, включно з вкладеними категоріями."""
     db = get_db()
-    clauses = []
+    clauses = [] if include_inactive else ['p.is_active = 1']
     params = []
     if search:
         clauses.append('p.name LIKE ?')
@@ -176,8 +182,11 @@ def get_products(search='', category_id=None, min_price=None, max_price=None,
     ).fetchall()
 
 
-def get_product(product_id):
-    return get_db().execute('SELECT * FROM products WHERE id = ?', (product_id,)).fetchone()
+def get_product(product_id, include_inactive=False):
+    query = 'SELECT * FROM products WHERE id = ?'
+    if not include_inactive:
+        query += ' AND is_active = 1'
+    return get_db().execute(query, (product_id,)).fetchone()
 
 
 def get_products_by_ids(ids):
@@ -186,18 +195,22 @@ def get_products_by_ids(ids):
         return []
     placeholders = ','.join('?' * len(ids))
     return get_db().execute(
-        f'SELECT * FROM products WHERE id IN ({placeholders}) ORDER BY id', ids
+        f'SELECT * FROM products WHERE id IN ({placeholders}) AND is_active = 1 ORDER BY id',
+        ids,
     ).fetchall()
 
 
 def add_product(name, price, image='', image_data=None, image_mimetype=None,
-                discount_percent=0, category_id=None, stock=0):
+                discount_percent=0, category_id=None, stock=0, is_active=True):
     db = get_db()
     with db:
         cur = db.execute(
-            'INSERT INTO products (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock),
+            'INSERT INTO products (name, price, image, image_data, image_mimetype, discount_percent, category_id, stock, is_active) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                name, price, image, image_data, image_mimetype,
+                discount_percent, category_id, stock, int(is_active),
+            ),
         )
         return cur.lastrowid
 
@@ -236,7 +249,22 @@ def update_product(product_id, name, price, image='', image_data=None, image_mim
 def delete_product(product_id):
     db = get_db()
     with db:
+        db.execute('UPDATE products SET is_active = 0 WHERE id = ?', (product_id,))
+
+
+def permanently_delete_product(product_id):
+    db = get_db()
+    with db:
         db.execute('DELETE FROM products WHERE id = ?', (product_id,))
+
+
+def set_product_active(product_id, is_active):
+    db = get_db()
+    with db:
+        db.execute(
+            'UPDATE products SET is_active = ? WHERE id = ?',
+            (int(is_active), product_id),
+        )
 
 
 def get_categories():
@@ -473,4 +501,3 @@ def delete_order(order_id):
     db = get_db()
     with db:
         db.execute('DELETE FROM orders WHERE id = ?', (order_id,))
-

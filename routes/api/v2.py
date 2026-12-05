@@ -37,6 +37,7 @@ def list_products_v2():
       - {name: max_price, in: query, type: number}
       - {name: on_sale, in: query, type: boolean}
       - {name: sort, in: query, type: string}
+      - {name: include_inactive, in: query, type: boolean, default: false}
     responses:
       200:
         description: "Обгортка {data: [...], meta: {page, per_page, total, pages}}"

@@ -39,6 +39,30 @@ def test_create_order_returns_201(client):
     assert client.get(f"/api/v1/products/{product_id}").get_json()["stock"] == 98
 
 
+def test_soft_deleted_product_keeps_order_history_and_cannot_be_reordered(client):
+    product_id = create_test_product(client)
+    created_order = create_test_order(client, product_id)
+    order_id = created_order.get_json()["id"]
+
+    deleted = client.delete(f"/api/v1/products/{product_id}")
+
+    assert deleted.status_code == 204
+    order = client.get(f"/api/v1/orders/{order_id}").get_json()
+    assert order["items"] == [
+        {
+            "name": "Тестовий товар",
+            "quantity": 2,
+            "unit_price": 50.0,
+        }
+    ]
+    permanent_delete = client.delete(
+        f"/api/v1/products/{product_id}/permanent"
+    )
+    assert permanent_delete.status_code == 409
+    assert client.get(f"/api/v1/orders/{order_id}").status_code == 200
+    assert create_test_order(client, product_id).status_code == 400
+
+
 def test_create_order_rejects_insufficient_stock_without_creating_order(client):
     product_id = client.post(
         "/api/v1/products",
