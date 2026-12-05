@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadProducts() {
         try {
             const response = await apiFetch(
-                `/api/v2/products?page=${page}&per_page=12`
+                `/api/v2/products?page=${page}&per_page=12&include_inactive=true`
             );
             const products = response.data;
 
@@ -81,6 +81,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     `${product.final_price} грн`;
                 price.className = 'mt-3 text-lg font-bold';
 
+                const status = document.createElement('p');
+                status.className = 'mt-2 text-sm font-semibold';
+
                 const edit = document.createElement('a');
 
                 edit.href =
@@ -91,23 +94,77 @@ document.addEventListener('DOMContentLoaded', () => {
                 edit.className =
                     'rounded-lg border border-accent/20 px-3 py-2 text-sm font-bold text-accent transition hover:bg-[#fff7f9]';
 
-                const remove = document.createElement('button');
+                const toggleActive = document.createElement('button');
+                const permanentlyDelete = document.createElement('button');
 
-                remove.textContent = 'Видалити';
-                remove.className =
-                    'rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50';
+                const updateStatus = () => {
+                    status.textContent = product.is_active
+                        ? 'Активний'
+                        : 'Неактивний';
+                    status.className = product.is_active
+                        ? 'mt-2 text-sm font-semibold text-green-700'
+                        : 'mt-2 text-sm font-semibold text-ink/50';
+                    toggleActive.textContent = product.is_active
+                        ? 'Деактивувати'
+                        : 'Відновити';
+                    toggleActive.className = product.is_active
+                        ? 'rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50'
+                        : 'rounded-lg border border-green-200 px-3 py-2 text-sm font-bold text-green-700 transition hover:bg-green-50';
+                    permanentlyDelete.hidden = Boolean(product.is_active);
+                };
+                updateStatus();
 
-                remove.onclick = async () => {
-                    if (!confirm('Видалити товар?')) return;
+                toggleActive.onclick = async () => {
+                    const activating = !product.is_active;
+                    if (
+                        !activating
+                        && !confirm('Приховати товар із каталогу?')
+                    ) return;
+
+                    try {
+                        if (activating) {
+                            await apiFetch(
+                                `/api/v1/products/${product.id}`,
+                                {
+                                    method: 'PATCH',
+                                    body: { is_active: true }
+                                }
+                            );
+                        } else {
+                            await apiFetch(
+                                `/api/v1/products/${product.id}`,
+                                { method: 'DELETE' }
+                            );
+                        }
+
+                        product.is_active = activating ? 1 : 0;
+                        updateStatus();
+                        showToast(
+                            activating ? 'Товар відновлено' : 'Товар приховано',
+                            'success'
+                        );
+                    } catch (error) {
+                        showToast(error.message, 'error');
+                    }
+                };
+
+                permanentlyDelete.textContent = 'Видалити назавжди';
+                permanentlyDelete.className =
+                    'rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-800 transition hover:bg-red-50';
+                permanentlyDelete.onclick = async () => {
+                    if (
+                        !confirm(
+                            'Видалити товар назавжди? Цю дію неможливо скасувати.'
+                        )
+                    ) return;
 
                     try {
                         await apiFetch(
-                            `/api/v1/products/${product.id}`,
+                            `/api/v1/products/${product.id}/permanent`,
                             { method: 'DELETE' }
                         );
 
                         card.remove();
-
                         if (!root.children.length) {
                             const empty = document.createElement('p');
                             empty.textContent = 'Товарів поки немає.';
@@ -115,22 +172,16 @@ document.addEventListener('DOMContentLoaded', () => {
                                 'rounded-2xl border border-dashed border-line bg-surface/50 px-5 py-10 text-center text-sm text-ink/55 md:col-span-3';
                             root.append(empty);
                         }
-
-                        showToast('Товар видалено', 'success');
-
+                        showToast('Товар видалено назавжди', 'success');
                     } catch (error) {
-                        if (error.status === 404) {
-                            card.remove();
-                        } else {
-                            showToast(error.message, 'error');
-                        }
+                        showToast(error.message, 'error');
                     }
                 };
 
                 const actions = document.createElement('div');
                 actions.className = 'mt-4 flex flex-wrap gap-2';
-                actions.append(edit, remove);
-                card.append(image, name, category, price, actions);
+                actions.append(edit, toggleActive, permanentlyDelete);
+                card.append(image, name, category, price, status, actions);
 
                 root.append(card);
             });

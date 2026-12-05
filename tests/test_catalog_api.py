@@ -1,3 +1,8 @@
+import sqlite3
+
+import models
+
+
 def test_get_products_returns_200(client):
     response = client.get("/api/v1/products")
 
@@ -71,6 +76,86 @@ def test_product_stock_can_be_created_and_updated(client):
 
     assert updated.status_code == 200
     assert updated.get_json()["stock"] == 8
+
+
+def test_product_can_be_soft_deleted_and_restored(client):
+    created = client.post(
+        "/api/v1/products",
+        json={"name": "Архівний товар", "price": 50},
+    )
+    product_id = created.get_json()["id"]
+
+    deleted = client.delete(f"/api/v1/products/{product_id}")
+
+    assert deleted.status_code == 204
+    assert client.get(f"/api/v1/products/{product_id}").status_code == 404
+    assert client.get("/api/v1/products").get_json() == []
+
+    archived = client.get(
+        "/api/v1/products?include_inactive=true"
+    ).get_json()[0]
+    assert archived["id"] == product_id
+    assert archived["is_active"] == 0
+
+    restored = client.patch(
+        f"/api/v1/products/{product_id}",
+        json={"is_active": True},
+    )
+
+    assert restored.status_code == 200
+    assert restored.get_json()["is_active"] == 1
+    assert client.get(f"/api/v1/products/{product_id}").status_code == 200
+
+
+def test_permanent_delete_requires_deactivation_and_removes_unreferenced_product(client):
+    created = client.post(
+        "/api/v1/products",
+        json={"name": "Товар для видалення", "price": 50},
+    )
+    product_id = created.get_json()["id"]
+
+    active_delete = client.delete(
+        f"/api/v1/products/{product_id}/permanent"
+    )
+    assert active_delete.status_code == 409
+    assert client.get(f"/api/v1/products/{product_id}").status_code == 200
+
+    assert client.delete(
+        f"/api/v1/products/{product_id}"
+    ).status_code == 204
+    deleted = client.delete(
+        f"/api/v1/products/{product_id}/permanent"
+    )
+
+    assert deleted.status_code == 204
+    assert client.get(
+        f"/api/v1/products/{product_id}?include_inactive=true"
+    ).status_code == 404
+
+
+def test_existing_products_are_active_after_schema_migration(app, tmp_path):
+    database_path = tmp_path / "legacy.sqlite"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "CREATE TABLE products ("
+            "id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+            "price REAL NOT NULL, image TEXT)"
+        )
+        connection.execute(
+            "INSERT INTO products (name, price, image) VALUES (?, ?, ?)",
+            ("Старий товар", 25, ""),
+        )
+
+    original_database = app.config["DATABASE"]
+    app.config["DATABASE"] = str(database_path)
+    try:
+        with app.app_context():
+            models.init_db()
+            product = models.get_product(1)
+            assert product["name"] == "Старий товар"
+            assert product["is_active"] == 1
+    finally:
+        app.config["DATABASE"] = original_database
 
 
 def test_product_page_shows_large_image_and_discounted_price(client):

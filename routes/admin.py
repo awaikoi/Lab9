@@ -55,7 +55,7 @@ def new_product():
 
 @admin_bp.route('/products/<int:product_id>/edit')
 def edit_product(product_id):
-    if models.get_product(product_id) is None:
+    if models.get_product(product_id, include_inactive=True) is None:
         abort(404)
 
     return render_template(

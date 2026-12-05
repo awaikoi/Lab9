@@ -18,11 +18,12 @@ PRODUCT_RULES = {
     'discount_percent': {'type': (int, float), 'min': 0, 'max': 100},
     'stock': {'type': int, 'min': 0},
     'category_id': {'type': int, 'nullable': True, 'min': 1},
+    'is_active': {'type': bool},
 }
 
 
 def _get_or_404(product_id):
-    row = models.get_product(product_id)
+    row = models.get_product(product_id, include_inactive=True)
     if row is None:
         raise ApiError('Товар не знайдено', 404)
     return row
@@ -53,6 +54,7 @@ def list_products():
       - {name: max_price, in: query, type: number}
       - {name: on_sale, in: query, type: boolean}
       - {name: sort, in: query, type: string, enum: [id, name, name_desc, price, price_desc, new]}
+      - {name: include_inactive, in: query, type: boolean, default: false}
     responses:
       200:
         description: Масив товарів
@@ -87,7 +89,10 @@ def get_product(product_id):
         description: Товар не знайдено
         schema: {$ref: '#/definitions/Error'}
     """
-    return jsonify(product_to_dict(_get_or_404(product_id))), 200
+    row = models.get_product(product_id)
+    if row is None:
+        raise ApiError('Товар не знайдено', 404)
+    return jsonify(product_to_dict(row)), 200
 
 
 @api_v1.route('/products', methods=['POST'])
@@ -111,6 +116,7 @@ def create_product():
           discount_percent: {type: number, example: 10}
           stock: {type: integer, example: 25}
           category_id: {type: integer}
+          is_active: {type: boolean, default: true}
       Product:
         type: object
         properties:
@@ -119,6 +125,7 @@ def create_product():
           price: {type: number}
           discount_percent: {type: number}
           stock: {type: integer}
+          is_active: {type: boolean}
           final_price: {type: number}
           category_id: {type: integer}
           category_name: {type: string}
@@ -136,9 +143,11 @@ def create_product():
     new_id = models.add_product(
         data['name'], round(data['price'], 2), image=data.get('image', ''),
         discount_percent=data.get('discount_percent', 0), category_id=data.get('category_id'),
-        stock=data.get('stock', 0),
+        stock=data.get('stock', 0), is_active=data.get('is_active', True),
     )
-    return (jsonify(product_to_dict(models.get_product(new_id))), 201,
+    return (jsonify(product_to_dict(
+        models.get_product(new_id, include_inactive=True)
+    )), 201,
             {'Location': url_for('api_v1.get_product', product_id=new_id)})
 
 
@@ -160,7 +169,7 @@ def replace_product(product_id):
       400: {description: Помилка валідації, schema: {$ref: '#/definitions/Error'}}
       404: {description: Товар не знайдено, schema: {$ref: '#/definitions/Error'}}
     """
-    _get_or_404(product_id)
+    row = _get_or_404(product_id)
     data = validate_fields(get_json_body(), PRODUCT_RULES)
     _check_category(data.get('category_id'))
     _save(product_id, {
@@ -168,7 +177,8 @@ def replace_product(product_id):
         'discount_percent': data.get('discount_percent', 0), 'category_id': data.get('category_id'),
         'stock': data.get('stock', 0),
     })
-    return jsonify(product_to_dict(models.get_product(product_id))), 200
+    models.set_product_active(product_id, data.get('is_active', row['is_active']))
+    return jsonify(product_to_dict(models.get_product(product_id, include_inactive=True))), 200
 
 
 @api_v1.route('/products/<int:product_id>', methods=['PATCH'])
@@ -202,27 +212,56 @@ def patch_product(product_id):
         'stock': row['stock'],
     }
     _save(product_id, {**current, **data})
-    return jsonify(product_to_dict(models.get_product(product_id))), 200
+    if 'is_active' in data:
+        models.set_product_active(product_id, data['is_active'])
+    return jsonify(
+        product_to_dict(models.get_product(product_id, include_inactive=True))
+    ), 200
 
 
 @api_v1.route('/products/<int:product_id>', methods=['DELETE'])
 def delete_product(product_id):
-    """Видалити товар
+    """М'яко видалити товар з каталогу
     ---
     tags: [Products]
     parameters:
       - {name: product_id, in: path, type: integer, required: true}
     responses:
-      204: {description: Видалено}
+      204: {description: Товар деактивовано}
       404: {description: Товар не знайдено, schema: {$ref: '#/definitions/Error'}}
-      409: {description: Товар є в замовленнях, schema: {$ref: '#/definitions/Error'}}
     """
     _get_or_404(product_id)
-    try:
-        models.delete_product(product_id)
-    except sqlite3.IntegrityError:
-        raise ApiError('Не можна видалити товар, який є в замовленнях', 409)
+    models.delete_product(product_id)
     return '', 204
+
+
+@api_v1.route('/products/<int:product_id>/permanent', methods=['DELETE'])
+def permanently_delete_product(product_id):
+    """Остаточно видалити деактивований товар без історії замовлень
+    ---
+    tags: [Products]
+    parameters:
+      - {name: product_id, in: path, type: integer, required: true}
+    responses:
+      204: {description: Товар остаточно видалено}
+      404: {description: Товар не знайдено, schema: {$ref: '#/definitions/Error'}}
+      409: {description: Товар активний або використовується в замовленнях, schema: {$ref: '#/definitions/Error'}}
+    """
+    product = _get_or_404(product_id)
+    if product['is_active']:
+        raise ApiError(
+            'Спочатку деактивуйте товар перед остаточним видаленням',
+            409,
+        )
+    try:
+        models.permanently_delete_product(product_id)
+    except sqlite3.IntegrityError:
+        raise ApiError(
+            'Не можна остаточно видалити товар, який є в історії замовлень',
+            409,
+        )
+    return '', 204
+
 
 @api_v1.route(
     '/products/<int:product_id>/image',
@@ -274,5 +313,5 @@ def upload_product_image(product_id):
     )
 
     return jsonify(
-        product_to_dict(models.get_product(product_id))
+        product_to_dict(models.get_product(product_id, include_inactive=True))
     ), 200
