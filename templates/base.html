@@ -114,7 +114,7 @@
         #menu { order: 4; }
         @media (max-width: 1023px) {
             #menu.open { display: flex; }
-            header { padding-inline: 0.5rem; }
+            body > header { padding-inline: 0.5rem; }
             header nav {
                 min-height: 58px;
                 flex-wrap: wrap;
@@ -156,6 +156,7 @@
             *, *::before, *::after { transition-duration: 0.01ms !important; }
         }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
     {% block head %}{% endblock %}
 </head>
 
@@ -175,9 +176,9 @@
         <nav class="mx-auto flex min-h-[68px] max-w-6xl flex-wrap items-center justify-between rounded-2xl border border-line/90 bg-surface px-4 shadow-[var(--shadow-sm)] backdrop-blur lg:px-5">
             <a href="{{ url_for('home') }}" class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-ink">
                 <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-[#EBDFE7] shadow-sm">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M4 7.5h16l-1.5 10.5H5.5L4 7.5Z"/>
-                        <path d="M8 7.5V6a4 4 0 0 1 8 0v1.5"/>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m5 9 .5-5L10 7.1a8 8 0 0 1 4 0L18.5 4 19 9a7 7 0 1 1-14 0Z"/>
+                        <path d="M9 10h.01M15 10h.01M10 13.5c1.2 1 2.8 1 4 0"/>
                     </svg>
                 </span>
                 <span>Магазин<span class="text-accent">.</span></span>
@@ -254,6 +255,7 @@
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
     <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
 
     {% block scripts %}{% endblock %}
 </body>

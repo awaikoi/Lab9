@@ -1,57 +1,74 @@
 {% extends "base.html" %}
 {% block title %}Головна{% endblock %}
 {% block content %}
-<section class="overflow-hidden rounded-[28px] border border-line bg-surface shadow-[var(--shadow-md)]">
-    <div class="grid min-h-[520px] items-center lg:grid-cols-[1.05fr_.95fr]">
-        <div class="px-6 py-12 sm:px-10 lg:px-14">
-            <p class="mb-5 inline-flex items-center rounded-full border border-accent/15 bg-accent/[0.06] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
-                Новий сезон • Нові знахідки
+<section class="anime-hero">
+    <div class="anime-hero-grid">
+        <div class="anime-copy">
+            <p class="anime-kicker"><span aria-hidden="true">✦</span> Вітрина маленьких радощів</p>
+            <h1>Твоя наступна<br><span>улюблена</span><br>річ!</h1>
+            <p class="anime-lede">
+                Зазирни до каталогу та знайди річ, яка одразу підніме настрій.
+                Тут починаються найприємніші «хочу!».
             </p>
-            <h1 class="max-w-xl text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-                Товари, які роблять день <span class="text-accent">кращим</span>
-            </h1>
-            <p class="mt-6 max-w-lg text-base leading-7 text-ink/65 sm:text-lg">
-                Обирайте якісні речі у зручному каталозі. Простий пошук,
-                вигідні пропозиції та оформлення всього за кілька кліків.
-            </p>
-            <div class="mt-8 flex flex-wrap gap-3">
-                <a href="{{ url_for('shop.shop') }}" class="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-[#EBDFE7] shadow-[0_8px_20px_rgba(92,75,87,.18)] transition hover:-translate-y-0.5 hover:opacity-90">
-                    Перейти до магазину
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <div class="anime-actions">
+                <a href="{{ url_for('shop.shop') }}" class="anime-primary">
+                    Відкрити каталог <span aria-hidden="true">↗</span>
                 </a>
-                <a href="{{ url_for('about') }}" class="inline-flex items-center rounded-xl border border-line bg-surface px-5 py-3.5 text-sm font-bold text-ink transition hover:border-accent/30 hover:text-accent">
-                    Про нас
-                </a>
+                <a href="{{ url_for('about') }}" class="anime-secondary">Про магазин</a>
+            </div>
+            <div class="anime-steps" aria-label="Як зробити покупку">
+                <span><b>01</b> знайди</span>
+                <span class="anime-step-star" aria-hidden="true">✦</span>
+                <span><b>02</b> додай</span>
+                <span class="anime-step-star" aria-hidden="true">✦</span>
+                <span><b>03</b> радій</span>
             </div>
         </div>
-        <div class="relative h-full min-h-[380px] lg:min-h-[520px]">
-            <div class="absolute inset-5 overflow-hidden rounded-[22px] bg-[#C8B4C4] lg:left-0 lg:right-8">
+
+        <div class="anime-stage">
+            <span class="anime-orbit anime-orbit-one" aria-hidden="true"></span>
+            <span class="anime-orbit anime-orbit-two" aria-hidden="true"></span>
+            <span class="anime-spark anime-spark-one" aria-hidden="true">✧</span>
+            <span class="anime-spark anime-spark-two" aria-hidden="true">✦</span>
+            <div class="anime-character-frame">
                 <img
                     src="https://i.pinimg.com/1200x/f7/1b/70/f71b7001403de650b263f2053822e493.jpg"
-                    alt="Сучасні товари для дому"
-                    class="h-full w-full object-cover"
+                    alt="Аніме-героїня вітає у магазині"
                 >
-                <div class="absolute inset-0 bg-gradient-to-t from-[#261F28]/15 to-transparent"></div>
             </div>
+            <div class="anime-sticker anime-sticker-top">きらきら<br><small>little joys</small></div>
+            <div class="anime-sticker anime-sticker-bottom">
+                <span aria-hidden="true">♡</span> знахідка дня
+            </div>
+            <p class="anime-stage-caption">かわいいもの、見つけよう！</p>
         </div>
     </div>
 </section>
 
-<section class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div class="rounded-2xl border border-line bg-surface p-5">
-        <p class="text-2xl">01</p>
-        <h2 class="mt-3 font-bold">Зручний пошук</h2>
-        <p class="mt-1 text-sm leading-6 text-ink/55">Фільтри за ціною, категорією та знижкою.</p>
+<section class="anime-guide">
+    <div class="anime-guide-heading">
+        <p class="anime-kicker"><span aria-hidden="true">✦</span> Твій квест починається тут</p>
+        <h2>Три кроки до <span>«це моє!»</span></h2>
     </div>
-    <div class="rounded-2xl border border-line bg-surface p-5">
-        <p class="text-2xl">02</p>
-        <h2 class="mt-3 font-bold">Швидке замовлення</h2>
-        <p class="mt-1 text-sm leading-6 text-ink/55">Лише кілька кроків від кошика до оформлення.</p>
-    </div>
-    <div class="rounded-2xl border border-line bg-surface p-5">
-        <p class="text-2xl">03</p>
-        <h2 class="mt-3 font-bold">Програма знижок</h2>
-        <p class="mt-1 text-sm leading-6 text-ink/55">Вигідні акції та промокоди для покупок.</p>
+    <div class="anime-guide-grid">
+        <article class="anime-guide-card">
+            <span class="anime-guide-icon" aria-hidden="true">⌕</span>
+            <span class="anime-guide-number">01 / пошук</span>
+            <h3>Знайди своє</h3>
+            <p>Категорії та фільтри допоможуть швидко відшукати потрібне.</p>
+        </article>
+        <article class="anime-guide-card">
+            <span class="anime-guide-icon" aria-hidden="true">♡</span>
+            <span class="anime-guide-number">02 / кошик</span>
+            <h3>Додай до кошика</h3>
+            <p>Усе обране збереться в одному місці — без зайвих кроків.</p>
+        </article>
+        <article class="anime-guide-card">
+            <span class="anime-guide-icon" aria-hidden="true">✧</span>
+            <span class="anime-guide-number">03 / приємність</span>
+            <h3>Забери бонус</h3>
+            <p>Перевір акції та застосуй промокод під час оформлення.</p>
+        </article>
     </div>
 </section>
 {% endblock %}

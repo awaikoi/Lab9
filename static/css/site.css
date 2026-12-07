@@ -1,0 +1,981 @@
+:root {
+    --ease-out: cubic-bezier(.2, .75, .25, 1);
+}
+
+body {
+    overflow-x: hidden;
+    background:
+        radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-line) 16%, transparent), transparent 24rem),
+        var(--color-base);
+}
+
+:root[data-theme="dark"] body {
+    background:
+        radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 24rem),
+        var(--color-base);
+}
+
+body > header {
+    animation: header-arrive 650ms var(--ease-out) both;
+}
+
+body > header nav {
+    transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+
+body > header nav:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 38%, var(--color-line));
+    box-shadow: var(--shadow-md);
+}
+
+main > * {
+    animation: page-arrive 650ms var(--ease-out) both;
+}
+
+main > *:nth-child(2) { animation-delay: 80ms; }
+main > *:nth-child(3) { animation-delay: 150ms; }
+
+.nav-link::after {
+    transition: transform 240ms var(--ease-out);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+a[class*="bg-accent"],
+a[class*="border-accent"] {
+    transition:
+        transform 180ms var(--ease-out),
+        box-shadow 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease;
+}
+
+button:not(:disabled):active,
+a[class*="bg-accent"]:active {
+    transform: scale(.975);
+}
+
+input,
+select,
+textarea {
+    min-width: 0;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.product-card {
+    position: relative;
+    transition: transform 260ms var(--ease-out), box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.product-card:hover {
+    border-color: var(--color-line);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-4px);
+}
+
+.product-card img {
+    transition: transform 500ms var(--ease-out), filter 300ms ease;
+}
+
+.product-card:hover img {
+    filter: saturate(1.08);
+    transform: scale(1.035);
+}
+
+#products > .product-card {
+    animation: card-arrive 550ms var(--ease-out) both;
+}
+
+#products > .product-card:nth-child(3n + 2) { animation-delay: 70ms; }
+#products > .product-card:nth-child(3n) { animation-delay: 140ms; }
+
+#filterForm,
+form.rounded-2xl,
+section.rounded-2xl,
+article.rounded-2xl {
+    transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+#filterForm:focus-within,
+form.rounded-2xl:focus-within {
+    border-color: color-mix(in srgb, var(--color-accent) 48%, var(--color-line));
+}
+
+.home-hero {
+    position: relative;
+    border-radius: 2rem;
+    background:
+        radial-gradient(ellipse at 85% 20%, color-mix(in srgb, var(--color-base) 52%, transparent), transparent 35%),
+        var(--color-surface);
+}
+
+.home-hero::before {
+    position: absolute;
+    top: -5rem;
+    right: 34%;
+    width: 14rem;
+    height: 14rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 15%, transparent);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.home-hero h1 {
+    text-wrap: balance;
+}
+
+.home-hero-image {
+    animation: image-drift 7s ease-in-out infinite;
+}
+
+.home-hero-image img {
+    transition: transform 700ms var(--ease-out), filter 500ms ease;
+}
+
+.home-hero-image:hover img {
+    filter: saturate(1.12);
+    transform: scale(1.045);
+}
+
+.home-feature {
+    position: relative;
+    overflow: hidden;
+    transition: transform 240ms var(--ease-out), box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.home-feature::after {
+    position: absolute;
+    right: -2.25rem;
+    bottom: -3rem;
+    width: 7rem;
+    height: 7rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
+    border-radius: 50%;
+    content: "";
+    transition: transform 350ms var(--ease-out);
+}
+
+.home-feature:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-4px);
+}
+
+.home-feature:hover::after { transform: scale(1.35); }
+
+.reveal {
+    transition: opacity 550ms var(--ease-out), transform 550ms var(--ease-out);
+}
+
+.motion-ready .reveal:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(18px);
+}
+
+#toasts > div {
+    animation: toast-arrive 300ms var(--ease-out) both;
+}
+
+#loading-bar { transform-origin: left; }
+
+@keyframes header-arrive {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes page-arrive {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes card-arrive {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toast-arrive {
+    from { opacity: 0; transform: translateX(12px) scale(.98); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes image-drift {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-7px) rotate(.25deg); }
+}
+
+@media (max-width: 1023px) {
+    body > header { padding-inline: .5rem; }
+
+    body > header nav {
+        gap: .25rem;
+        flex-wrap: wrap;
+        border-radius: .875rem;
+        padding-inline: .75rem;
+    }
+
+    #menu.open {
+        max-height: min(70vh, 30rem);
+        overflow-y: auto;
+        animation: menu-arrive 220ms var(--ease-out) both;
+    }
+
+    #menu .nav-link {
+        display: flex;
+        min-height: 44px;
+        align-items: center;
+    }
+
+    #theme-toggle,
+    #menu-toggle {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 639px) {
+    main {
+        padding-inline: .875rem;
+        padding-block: 1.5rem;
+    }
+
+    main > header h1 {
+        font-size: clamp(1.65rem, 8vw, 2.25rem);
+        line-height: 1.12;
+        text-wrap: balance;
+    }
+
+    .home-hero { border-radius: 1.5rem; }
+    .home-hero > div { min-height: 0; }
+
+    .home-hero > div:first-child > div:first-child {
+        padding-block: 1.5rem;
+    }
+
+    .home-hero > div:first-child > div:first-child > p:first-child {
+        margin-bottom: .75rem;
+    }
+
+    .home-hero h1 { font-size: clamp(2rem, 9vw, 2.4rem); }
+    .home-hero h1 + p { margin-top: 1rem; }
+
+    .home-hero > div:first-child > div:first-child > div:last-child {
+        margin-top: 1.25rem;
+    }
+
+    .home-hero-image { min-height: 12rem; }
+    .home-hero-image > div { inset: .75rem; }
+
+    #products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem;
+    }
+
+    #products > .product-card {
+        min-height: 0;
+        padding: .625rem;
+    }
+
+    #products > .product-card img { height: 9.5rem; }
+
+    #products > .product-card h2 {
+        font-size: .9rem;
+        line-height: 1.25rem;
+    }
+
+    #products > .product-card > a:last-child,
+    #products > .product-card > button {
+        padding: .65rem .5rem;
+        font-size: .78rem;
+    }
+
+    #filterForm { padding: .875rem; }
+    #filterForm > div { gap: .625rem; }
+
+    #filterForm input,
+    #filterForm select,
+    #filterForm button {
+        min-height: 44px;
+    }
+
+    #cartLines > div {
+        grid-template-columns: 3.75rem minmax(0, 1fr) max-content;
+        gap: .5rem;
+    }
+
+    #cartLayout { grid-template-columns: minmax(0, 1fr); }
+
+    #cartLayout > section,
+    #cartLayout > aside,
+    #cartLines,
+    #cartLines > div {
+        min-width: 0;
+    }
+
+    #cartLines > div > img {
+        grid-row: span 2;
+        width: 3.5rem;
+        height: 3.5rem;
+    }
+
+    #cartLines > div > strong:first-of-type {
+        align-self: end;
+        overflow-wrap: anywhere;
+    }
+
+    #cartLines > div > input {
+        grid-column: 2;
+        width: 4.5rem;
+        min-height: 42px;
+    }
+
+    #cartLines > div > strong:last-of-type {
+        grid-column: 3;
+        grid-row: 2;
+        align-self: center;
+        font-size: .9rem;
+    }
+
+    #cartLines > div > button {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        min-height: 42px;
+        font-size: .75rem;
+        white-space: nowrap;
+    }
+
+    #promoForm { gap: .5rem; }
+    #promoForm input,
+    #promoForm button { min-height: 44px; }
+
+    #promoForm button {
+        padding-inline: .75rem;
+        font-size: .8rem;
+    }
+
+    [aria-label="Навігація адміністратора"] {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+    }
+
+    [aria-label="Навігація адміністратора"] a {
+        display: inline-flex;
+        min-height: 44px;
+        flex: 0 0 auto;
+        align-items: center;
+        padding-inline: .75rem;
+        white-space: nowrap;
+    }
+
+    table { font-size: .8rem; }
+
+    footer > div {
+        padding-inline: 1rem;
+        text-align: center;
+    }
+}
+
+@keyframes menu-arrive {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+
+    .motion-ready .reveal:not(.is-visible) {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+body {
+    font-family: "Trebuchet MS", "Arial Rounded MT Bold", "DejaVu Sans", sans-serif;
+}
+
+h1,
+h2,
+h3 {
+    font-family: "Trebuchet MS", "Arial Rounded MT Bold", "DejaVu Sans", sans-serif;
+    font-weight: 800;
+    letter-spacing: -.045em;
+}
+
+body > header nav {
+    border-radius: 1.4rem;
+    background:
+        linear-gradient(125deg, color-mix(in srgb, var(--color-surface) 94%, white), var(--color-surface));
+}
+
+body > header nav:hover {
+    transform: translateY(-1px);
+}
+
+body > header nav > a:first-child > span:first-child {
+    border: 2px solid color-mix(in srgb, var(--color-base) 70%, transparent);
+    border-radius: 1rem;
+    transition: transform 280ms var(--ease-out);
+}
+
+body > header nav > a:first-child:hover > span:first-child {
+    transform: rotate(-8deg) scale(1.07);
+}
+
+.anime-hero {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 24%, var(--color-line));
+    border-radius: 2rem;
+    background:
+        radial-gradient(circle at 6% 6%, color-mix(in srgb, var(--color-base) 88%, white) 0 7rem, transparent 7.1rem),
+        radial-gradient(circle at 94% 85%, color-mix(in srgb, var(--color-line) 24%, transparent) 0 10rem, transparent 10.1rem),
+        var(--color-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.anime-hero::before,
+.anime-hero::after {
+    position: absolute;
+    color: color-mix(in srgb, var(--color-accent) 42%, transparent);
+    content: "✦";
+    pointer-events: none;
+}
+
+.anime-hero::before {
+    top: 2rem;
+    left: 48%;
+    font-size: 1.4rem;
+    animation: sparkle 2.8s ease-in-out infinite;
+}
+
+.anime-hero::after {
+    right: 48%;
+    bottom: 1.7rem;
+    font-size: .9rem;
+    animation: sparkle 2.3s .5s ease-in-out infinite;
+}
+
+.anime-hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    min-height: 34rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+    align-items: center;
+}
+
+.anime-copy {
+    padding: clamp(2rem, 5vw, 4.5rem);
+}
+
+.anime-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .5rem .85rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-base) 55%, transparent);
+    color: var(--color-accent);
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.anime-kicker span {
+    color: #A66E8B;
+    font-size: 1rem;
+    animation: sparkle 2.2s ease-in-out infinite;
+}
+
+.anime-copy h1 {
+    margin-top: 1.45rem;
+    font-size: clamp(3rem, 5.4vw, 5.2rem);
+    line-height: .98;
+    text-wrap: balance;
+}
+
+.anime-copy h1 span {
+    display: inline-block;
+    color: var(--color-accent);
+    transform: rotate(-2deg);
+}
+
+.anime-lede {
+    max-width: 29rem;
+    margin-top: 1.35rem;
+    color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+    font-size: 1rem;
+    line-height: 1.8;
+}
+
+.anime-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin-top: 1.8rem;
+}
+
+.anime-primary {
+    display: inline-flex;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 1.1rem;
+    padding: .55rem .65rem .55rem 1.2rem;
+    border: 1px solid var(--color-accent);
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-base);
+    font-size: .9rem;
+    font-weight: 800;
+    box-shadow: 0 7px 0 color-mix(in srgb, var(--color-accent) 24%, transparent);
+    transition: transform 180ms var(--ease-out), box-shadow 180ms ease;
+}
+
+.anime-primary span {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-base) 20%, transparent);
+}
+
+.anime-primary:hover {
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--color-accent) 24%, transparent);
+    transform: translateY(3px);
+}
+
+.anime-secondary {
+    padding: .65rem .9rem;
+    border-radius: 999px;
+    color: var(--color-accent);
+    font-size: .86rem;
+    font-weight: 800;
+    transition: background-color 180ms ease;
+}
+
+.anime-secondary:hover {
+    background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+
+.anime-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    margin-top: 2.5rem;
+    color: color-mix(in srgb, var(--color-ink) 65%, transparent);
+    font-size: .68rem;
+    font-weight: 700;
+}
+
+.anime-steps b {
+    color: var(--color-accent);
+}
+
+.anime-step-star {
+    color: #A66E8B;
+}
+
+.anime-stage {
+    position: relative;
+    display: grid;
+    min-height: 34rem;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.anime-stage::before {
+    position: absolute;
+    z-index: -1;
+    width: min(78%, 27rem);
+    aspect-ratio: 1;
+    border: 1px dashed color-mix(in srgb, var(--color-accent) 34%, transparent);
+    border-radius: 50%;
+    content: "";
+    animation: orbit 28s linear infinite;
+}
+
+.anime-stage::after {
+    position: absolute;
+    z-index: -1;
+    width: min(65%, 22rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-base) 82%, var(--color-surface));
+    content: "";
+}
+
+.anime-character-frame {
+    position: relative;
+    z-index: 1;
+    width: min(74%, 25rem);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: .65rem solid var(--color-base);
+    border-radius: 48% 48% 44% 44%;
+    background: var(--color-base);
+    box-shadow: 0 15px 40px color-mix(in srgb, var(--color-ink) 15%, transparent);
+    transform: rotate(2deg);
+    animation: character-float 5s ease-in-out infinite;
+}
+
+.anime-character-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms var(--ease-out);
+}
+
+.anime-character-frame:hover img {
+    transform: scale(1.05);
+}
+
+.anime-orbit {
+    position: absolute;
+    z-index: -1;
+    width: 82%;
+    height: 44%;
+    border: 1px solid color-mix(in srgb, var(--color-line) 36%, transparent);
+    border-radius: 50%;
+    transform: rotate(-28deg);
+}
+
+.anime-orbit-two {
+    width: 72%;
+    height: 54%;
+    transform: rotate(48deg);
+}
+
+.anime-spark {
+    position: absolute;
+    z-index: 2;
+    color: #A66E8B;
+    text-shadow: 0 2px 8px color-mix(in srgb, var(--color-accent) 25%, transparent);
+    animation: sparkle 2s ease-in-out infinite;
+}
+
+.anime-spark-one {
+    top: 16%;
+    left: 13%;
+    font-size: 2.2rem;
+}
+
+.anime-spark-two {
+    right: 12%;
+    bottom: 20%;
+    font-size: 1.65rem;
+    animation-delay: .6s;
+}
+
+.anime-sticker {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.anime-sticker-top {
+    top: 15%;
+    right: 8%;
+    width: 5.8rem;
+    height: 5.8rem;
+    border: 2px solid var(--color-base);
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-base);
+    font-size: .85rem;
+    font-weight: 900;
+    line-height: 1.15;
+    transform: rotate(10deg);
+}
+
+.anime-sticker-top small {
+    margin-top: .2rem;
+    font-size: .55rem;
+    font-weight: 600;
+}
+
+.anime-sticker-bottom {
+    bottom: 15%;
+    left: 8%;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .65rem .85rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 14%, var(--color-line));
+    border-radius: 999px;
+    background: var(--color-base);
+    color: var(--color-ink);
+    font-size: .75rem;
+    font-weight: 800;
+    transform: rotate(-7deg);
+}
+
+.anime-sticker-bottom span {
+    color: #A66E8B;
+    font-size: 1.1rem;
+}
+
+.anime-stage-caption {
+    position: absolute;
+    right: 7%;
+    bottom: 5%;
+    color: color-mix(in srgb, var(--color-accent) 74%, transparent);
+    font-size: .55rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.anime-guide {
+    margin-top: 3rem;
+}
+
+.anime-guide-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.anime-guide-heading .anime-kicker {
+    margin-bottom: .35rem;
+}
+
+.anime-guide-heading h2 {
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+}
+
+.anime-guide-heading h2 span {
+    color: var(--color-accent);
+}
+
+.anime-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.anime-guide-card {
+    position: relative;
+    min-height: 13rem;
+    padding: 1.25rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 16%, var(--color-line));
+    border-radius: 1.25rem;
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--color-base) 72%, transparent), transparent 6rem),
+        var(--color-surface);
+    transition: transform 220ms var(--ease-out), box-shadow 220ms ease;
+}
+
+.anime-guide-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-5px) rotate(-.5deg);
+}
+
+.anime-guide-icon {
+    display: grid;
+    width: 2.7rem;
+    height: 2.7rem;
+    margin-bottom: 1.2rem;
+    place-items: center;
+    border-radius: .9rem;
+    background: color-mix(in srgb, var(--color-accent) 12%, var(--color-base));
+    color: var(--color-accent);
+    font-size: 1.55rem;
+}
+
+.anime-guide-number {
+    position: absolute;
+    top: 1.55rem;
+    right: 1.2rem;
+    color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+    font-size: .58rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.anime-guide-card h3 {
+    font-size: 1.1rem;
+}
+
+.anime-guide-card p {
+    margin-top: .4rem;
+    color: color-mix(in srgb, var(--color-ink) 62%, transparent);
+    font-size: .85rem;
+    line-height: 1.65;
+}
+
+.product-card {
+    border-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-line));
+}
+
+.product-card:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+    transform: translateY(-5px) rotate(-.25deg);
+}
+
+.product-card button {
+    border-radius: 999px;
+}
+
+@keyframes sparkle {
+    0%, 100% { opacity: .65; transform: scale(.86) rotate(-8deg); }
+    50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
+}
+
+@keyframes orbit {
+    to { transform: rotate(332deg); }
+}
+
+@keyframes character-float {
+    0%, 100% { transform: translateY(0) rotate(2deg); }
+    50% { transform: translateY(-8px) rotate(0deg); }
+}
+
+@media (max-width: 760px) {
+    .anime-hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .anime-copy {
+        padding: 2rem 1.4rem .5rem;
+    }
+
+    .anime-copy h1 {
+        margin-top: 1rem;
+        font-size: clamp(2.7rem, 11vw, 4rem);
+    }
+
+    .anime-lede {
+        margin-top: .9rem;
+        font-size: .92rem;
+    }
+
+    .anime-actions {
+        gap: .35rem;
+        margin-top: 1.2rem;
+    }
+
+    .anime-primary {
+        min-height: 3rem;
+        padding-left: 1rem;
+    }
+
+    .anime-steps {
+        gap: .45rem;
+        margin-top: 1.3rem;
+        font-size: .62rem;
+    }
+
+    .anime-stage {
+        min-height: 21rem;
+    }
+
+    .anime-character-frame {
+        width: min(63%, 18rem);
+    }
+
+    .anime-sticker-top {
+        top: 12%;
+        right: 10%;
+        width: 4.8rem;
+        height: 4.8rem;
+    }
+
+    .anime-sticker-bottom {
+        bottom: 13%;
+        left: 9%;
+    }
+
+    .anime-guide {
+        margin-top: 2rem;
+    }
+
+    .anime-guide-grid {
+        grid-template-columns: 1fr;
+        gap: .65rem;
+    }
+
+    .anime-guide-card {
+        min-height: 0;
+        padding: 1rem;
+    }
+
+    .anime-guide-icon {
+        float: left;
+        width: 2.4rem;
+        height: 2.4rem;
+        margin: 0 .85rem .3rem 0;
+    }
+
+    .anime-guide-number {
+        top: 1.2rem;
+        right: 1rem;
+    }
+
+    .anime-guide-card h3 {
+        padding-top: .1rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .anime-copy { padding-inline: 1rem; }
+
+    .anime-kicker {
+        gap: .35rem;
+        padding-inline: .6rem;
+        font-size: .62rem;
+    }
+
+    .anime-copy h1 { font-size: 2.55rem; }
+
+    .anime-secondary { padding-inline: .6rem; }
+
+    .anime-stage { min-height: 18rem; }
+
+    .anime-sticker-top {
+        width: 4.2rem;
+        height: 4.2rem;
+        font-size: .7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anime-stage::before,
+    .anime-character-frame,
+    .anime-spark,
+    .anime-kicker span,
+    .anime-hero::before,
+    .anime-hero::after {
+        animation: none;
+    }
+}
