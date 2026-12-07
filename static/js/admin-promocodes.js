@@ -1,4 +1,3 @@
-
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('promocodeForm');
     const list = document.getElementById('promocodes');
@@ -11,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rows.length) {
             const row = document.createElement('tr');
             const cell = document.createElement('td');
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             cell.textContent = 'Промокодів поки немає.';
             cell.className = 'px-4 py-10 text-center text-ink/55';
             row.append(cell);
@@ -40,6 +39,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 cell.className = 'px-4 py-3';
                 row.append(cell);
             });
+
+            const usage = document.createElement('td');
+            usage.textContent = promo.max_uses === null
+                ? `${promo.used_count} / ∞`
+                : `${promo.used_count} / ${promo.max_uses}`;
+            usage.className = promo.uses_left === 0
+                ? 'px-4 py-3 font-semibold text-red-700'
+                : 'px-4 py-3';
+
+            if (promo.max_uses_per_email !== null) {
+                usage.title = `Не більше ${promo.max_uses_per_email} на один email`;
+            }
+
+            row.append(usage);
 
             const active = document.createElement('td');
             const badge = document.createElement('span');
@@ -97,6 +110,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const amount = Number(fields.discount_amount.value || 0);
         const minimum = Number(fields.min_order.value || 0);
         const date = fields.expires_at.value || null;
+        const maxUses = fields.max_uses.value
+            ? Number(fields.max_uses.value)
+            : null;
+        const maxUsesPerEmail = fields.max_uses_per_email.value
+            ? Number(fields.max_uses_per_email.value)
+            : null;
 
         if (!code || code.length > 50) {
             showToast('Перевірте код промокоду', 'error');
@@ -107,6 +126,13 @@ document.addEventListener('DOMContentLoaded', () => {
             amount < 0 || minimum < 0 ||
             (percent === 0 && amount === 0)) {
             showToast('Перевірте розмір знижки', 'error');
+            return;
+        }
+
+        if ([maxUses, maxUsesPerEmail].some(
+            limit => limit !== null && (!Number.isInteger(limit) || limit < 1)
+        )) {
+            showToast('Ліміт має бути цілим числом від 1 або порожнім', 'error');
             return;
         }
 
@@ -122,7 +148,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     discount_amount: amount,
                     min_order: minimum,
                     active: fields.active.checked,
-                    expires_at: date
+                    expires_at: date,
+                    max_uses: maxUses,
+                    max_uses_per_email: maxUsesPerEmail
                 }
             });
 
