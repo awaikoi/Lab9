@@ -6,7 +6,7 @@
         <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Нові знахідки чекають</p>
         <h1 class="text-3xl font-bold tracking-tight">Створити профіль</h1>
     </header>
-    <form method="post" action="{{ url_for('auth.register') }}" class="space-y-4">
+    <form method="post" action="{{ url_for('auth.register', next=next_url) if next_url else url_for('auth.register') }}" class="space-y-4">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="block">
             <span class="mb-1.5 block text-sm font-semibold">Ім'я</span>
@@ -38,7 +38,8 @@
     </form>
     <p class="mt-5 text-center text-sm text-ink/65">
         Уже маєте профіль?
-        <a href="{{ url_for('auth.login') }}" class="font-bold text-accent hover:underline">Увійти</a>
+        <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}"
+           class="font-bold text-accent hover:underline">Увійти</a>
     </p>
 </section>
 {% endblock %}

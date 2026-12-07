@@ -83,8 +83,9 @@ def admin_required(view):
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
+    target = _safe_next(request.values.get('next'))
     if get_current_user():
-        return redirect(url_for('auth.profile'))
+        return redirect(target or url_for('auth.profile'))
 
     if request.method == 'POST':
         _validate_csrf()
@@ -105,7 +106,9 @@ def register():
         if errors:
             for message in errors.values():
                 flash(message, 'error')
-            return render_template('register.html', form=request.form), 400
+            return render_template(
+                'register.html', form=request.form, next_url=target
+            ), 400
 
         try:
             user_id = models.add_user(
@@ -113,22 +116,24 @@ def register():
             )
         except sqlite3.IntegrityError:
             flash('Обліковий запис із таким email вже існує.', 'error')
-            return render_template('register.html', form=request.form), 409
+            return render_template(
+                'register.html', form=request.form, next_url=target
+            ), 409
 
         session.clear()
         session['user_id'] = user_id
         flash('Обліковий запис створено. Вітаємо!', 'success')
-        return redirect(url_for('auth.profile'))
+        return redirect(target or url_for('auth.profile'))
 
-    return render_template('register.html', form={})
+    return render_template('register.html', form={}, next_url=target)
 
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
-    if get_current_user():
-        return redirect(url_for('auth.profile'))
-
     target = _safe_next(request.values.get('next'))
+    if get_current_user():
+        return redirect(target or url_for('auth.profile'))
+
     if request.method == 'POST':
         _validate_csrf()
         email = request.form.get('email', '').strip()
