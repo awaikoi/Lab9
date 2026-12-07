@@ -69,7 +69,33 @@ function setLoading(value) {
     bar.style.width = value ? '70%' : '0';
 }
 
+function syncThemeToggle(theme) {
+    const toggle = document.getElementById('theme-toggle');
+    const sun = document.getElementById('theme-icon-sun');
+    const moon = document.getElementById('theme-icon-moon');
+
+    if (!toggle) return;
+
+    const dark = theme === 'dark';
+    sun?.classList.toggle('hidden', dark);
+    moon?.classList.toggle('hidden', !dark);
+    toggle.setAttribute('aria-label', dark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему');
+    toggle.setAttribute('title', dark ? 'Світла тема' : 'Темна тема');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const themeToggle = document.getElementById('theme-toggle');
+    const currentTheme = document.documentElement.dataset.theme || 'light';
+
+    syncThemeToggle(currentTheme);
+
+    themeToggle?.addEventListener('click', () => {
+        const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = nextTheme;
+        localStorage.setItem('theme', nextTheme);
+        syncThemeToggle(nextTheme);
+    });
+
     const saved = sessionStorage.getItem('flashNext');
 
     if (!saved) return;
