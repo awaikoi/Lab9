@@ -11,7 +11,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const cartLayout = document.getElementById('cartLayout');
 
     let products = [];
-    let promo = Cart.getPromo();
+    let promo = null;
+    let promoValidationId = 0;
+    const savedPromo = Cart.getPromo();
+    if (savedPromo?.code) {
+        promoForm.elements.code.value = savedPromo.code;
+        Cart.clearPromo();
+    }
 
     function element(tag, text) {
         const node = document.createElement(tag);
@@ -133,7 +139,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const items = Cart.items();
 
         if (!items.length) {
+            promoValidationId += 1;
             products = [];
+            promo = null;
+            Cart.clearPromo();
             render();
             return;
         }
@@ -170,28 +179,43 @@ document.addEventListener('DOMContentLoaded', () => {
         products = results.filter(Boolean);
 
         render();
+
+        if (promoForm.elements.code.value.trim()) {
+            await validatePromo();
+        }
     }
 
     async function validatePromo() {
         const code = promoForm.elements.code.value.trim();
+        const validationId = ++promoValidationId;
+
+        promo = null;
+        Cart.clearPromo();
+        render();
 
         if (!code) {
-            promo = null;
-            Cart.clearPromo();
-            render();
             return;
         }
 
         try {
+            const params = new URLSearchParams({
+                subtotal: String(subtotal())
+            });
+            const emailInput = checkoutForm.elements.namedItem('email');
+            if (emailInput?.value.trim()) {
+                params.set('email', emailInput.value.trim());
+            }
+
             const response = await apiFetch(
                 `/api/v1/promocodes/${encodeURIComponent(code)}` +
-                `/validate?subtotal=${subtotal()}`
+                `/validate?${params}`
             );
 
-            if (!response.valid) {
-                promo = null;
-                Cart.clearPromo();
+            if (validationId !== promoValidationId) {
+                return;
+            }
 
+            if (!response.valid) {
                 showToast(
                     response.reason || 'Промокод недійсний',
                     'error'
@@ -216,6 +240,10 @@ document.addEventListener('DOMContentLoaded', () => {
             render();
 
         } catch (error) {
+            if (validationId !== promoValidationId) {
+                return;
+            }
+
             showToast(
                 error.status === 404
                     ? 'Промокод не існує'
