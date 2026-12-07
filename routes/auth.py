@@ -188,3 +188,22 @@ def profile():
         user=user,
         orders=models.get_user_orders(user['id']),
     )
+
+
+@auth_bp.route('/profile/orders/<int:order_id>')
+def profile_order_details(order_id):
+    user = get_current_user()
+    if user is None:
+        return redirect(url_for('auth.login', next=request.full_path))
+    if user['role'] == 'admin':
+        return redirect(url_for('admin.admin'))
+
+    order, items = models.get_user_order_details(user['id'], order_id)
+    if order is None:
+        abort(404)
+
+    return render_template(
+        'profile_order_details.html',
+        order=order,
+        items=items,
+    )

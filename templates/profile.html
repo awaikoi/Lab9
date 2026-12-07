@@ -60,7 +60,10 @@
                 <tbody>
                     {% for order in orders %}
                     <tr class="border-b border-line/60 last:border-0">
-                        <td class="px-3 py-3 font-semibold">#{{ order['id'] }}</td>
+                        <td class="px-3 py-3 font-semibold">
+                            <a href="{{ url_for('auth.profile_order_details', order_id=order['id']) }}"
+                               class="text-accent hover:underline">#{{ order['id'] }} · Деталі</a>
+                        </td>
                         <td class="px-3 py-3">{{ order['date'] }}</td>
                         <td class="px-3 py-3">{{ order['status'] }}</td>
                         <td class="px-3 py-3 text-right font-semibold">{{ '%.2f'|format(order['total_price']) }} грн</td>

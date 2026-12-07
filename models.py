@@ -142,6 +142,24 @@ def get_user_orders(user_id):
     ).fetchall()
 
 
+def get_user_order_details(user_id, order_id):
+    db = get_db()
+    order = db.execute(
+        'SELECT * FROM orders WHERE id = ? AND user_id = ?',
+        (order_id, user_id),
+    ).fetchone()
+    if order is None:
+        return None, []
+
+    items = db.execute(
+        'SELECT p.name, oi.quantity, oi.unit_price '
+        'FROM order_items oi JOIN products p ON oi.product_id = p.id '
+        'WHERE oi.order_id = ? ORDER BY oi.id',
+        (order_id,),
+    ).fetchall()
+    return order, items
+
+
 def init_db():
     db = get_db()
     db.executescript(SCHEMA)

@@ -191,6 +191,40 @@ def test_login_and_customer_checkout_are_linked_to_profile(app, guest_client, ad
     assert orders[0]["id"] == result.get_json()["id"]
 
 
+def test_customer_can_view_own_order_details_only(app, guest_client, admin_client):
+    register_customer(guest_client)
+    product = admin_client.post(
+        "/api/v1/products",
+        json={"name": "Улюблена фігурка", "price": 125, "stock": 2},
+    ).get_json()
+    created = guest_client.post(
+        "/api/v1/orders",
+        json={
+            "email": "buyer@example.com",
+            "address": "м. Луцьк",
+            "items": [{"product_id": product["id"], "quantity": 1}],
+        },
+    ).get_json()
+    order_id = created["id"]
+
+    details = guest_client.get(f"/profile/orders/{order_id}")
+    assert details.status_code == 200
+    assert "Улюблена фігурка".encode() in details.data
+    assert b"125.00" in details.data
+    assert f"/profile/orders/{order_id}".encode() in guest_client.get(
+        "/profile"
+    ).data
+
+    other_customer = app.test_client()
+    register_customer(other_customer, email="other@example.com")
+    assert other_customer.get(f"/profile/orders/{order_id}").status_code == 404
+
+    anonymous = app.test_client()
+    response = anonymous.get(f"/profile/orders/{order_id}")
+    assert response.status_code == 302
+    assert "/login?next=" in response.headers["Location"]
+
+
 def test_customer_cannot_place_order_for_a_different_email(guest_client, admin_client):
     register_customer(guest_client)
     product = admin_client.post(

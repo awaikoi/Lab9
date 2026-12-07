@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Замовлення №{{ order['id'] }}{% endblock %}
+{% block content %}
+<header class="mb-6">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Мої покупки</p>
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Замовлення №{{ order['id'] }}</h1>
+    <p class="mt-2 text-sm text-ink/60">Оформлено {{ order['date'] }}</p>
+</header>
+
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+    <section class="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5">
+        <h2 class="mb-3 text-xl font-bold">Товари</h2>
+        <div class="divide-y divide-line">
+            {% for item in items %}
+            <div class="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div>
+                    <p class="font-semibold">{{ item['name'] }}</p>
+                    <p class="mt-1 text-sm text-ink/60">
+                        {{ item['quantity'] }} × {{ '%.2f'|format(item['unit_price']) }} грн
+                    </p>
+                </div>
+                <p class="font-semibold">
+                    {{ '%.2f'|format(item['quantity'] * item['unit_price']) }} грн
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="space-y-5">
+        <section class="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+            <h2 class="mb-4 text-xl font-bold">Підсумок</h2>
+            <dl class="space-y-3 text-sm">
+                <div class="flex justify-between gap-3">
+                    <dt class="text-ink/60">Статус</dt>
+                    <dd class="font-semibold">{{ order['status'] }}</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-ink/60">Товари</dt>
+                    <dd class="font-semibold">{{ '%.2f'|format(order['subtotal']) }} грн</dd>
+                </div>
+                {% if order['discount_amount'] %}
+                <div class="flex justify-between gap-3">
+                    <dt class="text-ink/60">
+                        Знижка{% if order['promo_code'] %} ({{ order['promo_code'] }}){% endif %}
+                    </dt>
+                    <dd class="font-semibold">−{{ '%.2f'|format(order['discount_amount']) }} грн</dd>
+                </div>
+                {% endif %}
+                <div class="flex justify-between gap-3 border-t border-line pt-3 text-base">
+                    <dt class="font-bold">Разом</dt>
+                    <dd class="font-bold">{{ '%.2f'|format(order['total_price']) }} грн</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+            <h2 class="mb-3 text-lg font-bold">Доставка</h2>
+            <p class="text-sm text-ink/60">Email</p>
+            <p class="mb-3 break-all font-medium">{{ order['email'] }}</p>
+            <p class="text-sm text-ink/60">Адреса</p>
+            <p class="font-medium">{{ order['address'] }}</p>
+        </section>
+    </aside>
+</div>
+
+<a href="{{ url_for('auth.profile') }}"
+   class="mt-5 inline-flex rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-[#EBDFE7]">
+    Повернутися до профілю
+</a>
+{% endblock %}
