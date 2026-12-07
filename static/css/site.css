@@ -42,9 +42,24 @@ body::after {
     animation: global-background-float 18s ease-in-out infinite;
 }
 
-body > * {
+body > header,
+body > main,
+body > footer {
     position: relative;
     z-index: 1;
+}
+
+#toasts {
+    position: fixed;
+    z-index: 9999;
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    width: min(20rem, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+#toasts > div {
+    pointer-events: auto;
 }
 
 :root[data-theme="dark"] body {
