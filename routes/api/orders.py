@@ -3,7 +3,9 @@ from flask import jsonify, url_for
 import models
 from . import api_v1
 from .errors import ApiError
+from .helpers import order_to_dict
 from .validation import get_json_body, validate_fields
+from ..auth import admin_required, get_current_user
 
 ORDER_RULES = {
     'email': {'type': str, 'required': True, 'email': True, 'max_len': 254},
@@ -21,10 +23,11 @@ def _order_payload(order_id):
     order, items = models.get_order_details(order_id)
     if order is None:
         raise ApiError('Замовлення не знайдено', 404)
-    return {**dict(order), 'items': [dict(i) for i in items]}
+    return {**order_to_dict(order), 'items': [dict(i) for i in items]}
 
 
 @api_v1.route('/orders', methods=['GET'])
+@admin_required
 def list_orders():
     """Список замовлень
     ---
@@ -46,7 +49,7 @@ def list_orders():
     status = request.args.get('status')
     if status and status not in models.ORDER_STATUSES:
         raise ApiError('Невідомий статус', 400, {'allowed': models.ORDER_STATUSES})
-    rows = [dict(r) for r in models.get_orders() if not status or r['status'] == status]
+    rows = [order_to_dict(r) for r in models.get_orders() if not status or r['status'] == status]
     if request.args.get('page') is not None or request.args.get('per_page') is not None:
         from .helpers import paginated, pagination_args
         page, per_page = pagination_args(default_per_page=12)
@@ -55,6 +58,7 @@ def list_orders():
 
 
 @api_v1.route('/orders/<int:order_id>', methods=['GET'])
+@admin_required
 def get_order(order_id):
     """Замовлення з позиціями
     ---
@@ -137,9 +141,15 @@ def create_order():
     if missing:
         raise ApiError('Помилка валідації', 400, {'items': f'Товари не існують: {missing}'})
 
+    user = get_current_user()
+    if user is not None and user['role'] == 'customer' \
+            and data['email'].casefold() != user['email'].casefold():
+        raise ApiError('Email замовлення має збігатися з email профілю.', 400)
+
     try:
         order_id = models.create_order(
-            data['email'], data['address'], cart, promo_code=data.get('promo_code')
+            data['email'], data['address'], cart, promo_code=data.get('promo_code'),
+            user_id=user['id'] if user and user['role'] == 'customer' else None,
         )
     except ValueError as error:  # недійсний промокод тощо
         raise ApiError(str(error), 400)
@@ -148,6 +158,7 @@ def create_order():
 
 
 @api_v1.route('/orders/<int:order_id>/status', methods=['PATCH'])
+@admin_required
 def patch_order_status(order_id):
     """Змінити статус замовлення
     ---
@@ -174,6 +185,7 @@ def patch_order_status(order_id):
 
 
 @api_v1.route('/orders/<int:order_id>', methods=['DELETE'])
+@admin_required
 def delete_order(order_id):
     """Видалити замовлення
     ---

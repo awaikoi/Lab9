@@ -7,6 +7,7 @@ from . import api_v1
 from .errors import ApiError
 from .helpers import number_arg
 from .validation import get_json_body, validate_fields
+from ..auth import admin_required
 
 PROMO_RULES = {
     'code': {'type': str, 'required': True, 'max_len': 50},
@@ -32,6 +33,7 @@ def _promo_to_dict(row):
 
 
 @api_v1.route('/promocodes', methods=['GET'])
+@admin_required
 def list_promocodes():
     """Список промокодів
     ---
@@ -47,6 +49,7 @@ def list_promocodes():
 
 
 @api_v1.route('/promocodes', methods=['POST'])
+@admin_required
 def create_promocode():
     """Створити промокод
     ---
@@ -140,6 +143,7 @@ def check_promocode(code):
 
 
 @api_v1.route('/promocodes/<int:promo_id>', methods=['DELETE'])
+@admin_required
 def delete_promocode(promo_id):
     """Видалити промокод
     ---

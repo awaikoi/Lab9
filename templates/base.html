@@ -168,7 +168,6 @@
     ('about', 'Про нас'),
     ('api_demo', 'API демо'),
     ('feedback.feedback', "Зворотний зв'язок"),
-    ('admin.admin', 'Адмін-панель'),
 ] %}
 
 <body class="flex min-h-screen flex-col bg-base font-sans text-ink antialiased">
@@ -206,6 +205,23 @@
                     </a>
                 </li>
                 {% endfor %}
+                <li>
+                    <a href="{{ url_for('auth.login') if not current_user else (url_for('admin.admin') if current_user['role'] == 'admin' else url_for('auth.profile')) }}"
+                       class="nav-link block rounded-lg px-3 py-2 text-sm font-medium transition lg:py-2
+                              {{ 'nav-link-active text-accent' if request.endpoint in ['auth.login', 'auth.register', 'auth.profile', 'admin.admin'] else 'text-ink/65 hover:text-ink' }}">
+                        {{ 'Увійти' if not current_user else ('Профіль' if current_user['role'] == 'admin' else 'Мій профіль') }}
+                    </a>
+                </li>
+                {% if current_user %}
+                <li>
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="nav-link rounded-lg px-3 py-2 text-sm font-medium text-ink/65 transition hover:text-ink">
+                            Вийти
+                        </button>
+                    </form>
+                </li>
+                {% endif %}
             </ul>
 
             <button id="theme-toggle" type="button"
@@ -223,6 +239,16 @@
     </header>
 
     <main class="mx-auto w-full max-w-6xl grow px-3 py-7 sm:px-5 sm:py-9">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mx-auto mb-5 max-w-6xl space-y-2" aria-live="polite">
+            {% for category, message in messages %}
+            <p class="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold shadow-[var(--shadow-sm)]"
+               role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
         {% block content %}{% endblock %}
     </main>
 

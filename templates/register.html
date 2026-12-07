@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Створення профілю{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-sm)] sm:p-8">
+    <header class="mb-6">
+        <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Нові знахідки чекають</p>
+        <h1 class="text-3xl font-bold tracking-tight">Створити профіль</h1>
+    </header>
+    <form method="post" action="{{ url_for('auth.register') }}" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Ім'я</span>
+            <input name="name" autocomplete="name" required maxlength="100"
+                   value="{{ form.get('name', '') }}"
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+        </label>
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Email</span>
+            <input name="email" type="email" autocomplete="email" required maxlength="254"
+                   value="{{ form.get('email', '') }}"
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+        </label>
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Адреса доставки <span class="font-normal text-ink/50">(необов'язково)</span></span>
+            <input name="address" autocomplete="street-address" maxlength="300"
+                   value="{{ form.get('address', '') }}"
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+        </label>
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Пароль</span>
+            <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+            <span class="mt-1 block text-xs text-ink/55">Щонайменше 8 символів.</span>
+        </label>
+        <button type="submit" class="w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-[#EBDFE7]">
+            Зареєструватися
+        </button>
+    </form>
+    <p class="mt-5 text-center text-sm text-ink/65">
+        Уже маєте профіль?
+        <a href="{{ url_for('auth.login') }}" class="font-bold text-accent hover:underline">Увійти</a>
+    </p>
+</section>
+{% endblock %}

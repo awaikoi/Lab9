@@ -16,6 +16,12 @@ def product_to_dict(row):
     return data
 
 
+def order_to_dict(row):
+    data = dict(row)
+    data.pop('user_id', None)
+    return data
+
+
 def number_arg(name, cast=float):
     """Числовий query-параметр; None, якщо не передано."""
     raw = request.args.get(name, '').strip()

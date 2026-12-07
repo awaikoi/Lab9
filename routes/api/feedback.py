@@ -4,6 +4,7 @@ import models
 from . import api_v1
 from .errors import ApiError
 from .validation import get_json_body, validate_fields
+from ..auth import admin_required
 
 FEEDBACK_RULES = {
     'name': {'type': str, 'required': True, 'max_len': 100},
@@ -20,6 +21,7 @@ def _get_or_404(feedback_id):
 
 
 @api_v1.route('/feedback', methods=['GET'])
+@admin_required
 def list_feedback():
     """Список відгуків
     ---
@@ -70,6 +72,7 @@ def create_feedback():
 
 
 @api_v1.route('/feedback/<int:feedback_id>', methods=['DELETE'])
+@admin_required
 def delete_feedback(feedback_id):
     """Видалити відгук
     ---

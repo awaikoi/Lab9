@@ -6,6 +6,7 @@ import models
 from . import api_v1
 from .errors import ApiError
 from .helpers import product_filters_from_request, product_to_dict
+from ..auth import admin_required, get_current_user
 from .validation import get_json_body, validate_fields
 
 from flask import request
@@ -65,7 +66,12 @@ def list_products():
         description: Некоректний параметр
         schema: {$ref: '#/definitions/Error'}
     """
-    rows = models.get_products(**product_filters_from_request())
+    filters = product_filters_from_request()
+    if filters['include_inactive']:
+        user = get_current_user()
+        if user is None or user['role'] != 'admin':
+            raise ApiError('Недостатньо прав для перегляду неактивних товарів', 403)
+    rows = models.get_products(**filters)
     products = [product_to_dict(r) for r in rows]
     if request.args.get('page') is not None or request.args.get('per_page') is not None:
         from .helpers import paginated, pagination_args
@@ -96,6 +102,7 @@ def get_product(product_id):
 
 
 @api_v1.route('/products', methods=['POST'])
+@admin_required
 def create_product():
     """Створити товар
     ---
@@ -152,6 +159,7 @@ def create_product():
 
 
 @api_v1.route('/products/<int:product_id>', methods=['PUT'])
+@admin_required
 def replace_product(product_id):
     """Повністю оновити товар
     ---
@@ -182,6 +190,7 @@ def replace_product(product_id):
 
 
 @api_v1.route('/products/<int:product_id>', methods=['PATCH'])
+@admin_required
 def patch_product(product_id):
     """Частково оновити товар (лише передані поля)
     ---
@@ -220,6 +229,7 @@ def patch_product(product_id):
 
 
 @api_v1.route('/products/<int:product_id>', methods=['DELETE'])
+@admin_required
 def delete_product(product_id):
     """М'яко видалити товар з каталогу
     ---
@@ -236,6 +246,7 @@ def delete_product(product_id):
 
 
 @api_v1.route('/products/<int:product_id>/permanent', methods=['DELETE'])
+@admin_required
 def permanently_delete_product(product_id):
     """Остаточно видалити деактивований товар без історії замовлень
     ---
@@ -267,6 +278,7 @@ def permanently_delete_product(product_id):
     '/products/<int:product_id>/image',
     methods=['POST']
 )
+@admin_required
 def upload_product_image(product_id):
     """Завантажити зображення товару
     ---

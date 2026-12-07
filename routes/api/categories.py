@@ -4,6 +4,7 @@ import models
 from . import api_v1
 from .errors import ApiError
 from .validation import get_json_body, validate_fields
+from ..auth import admin_required
 
 CATEGORY_RULES = {
     'name': {'type': str, 'required': True, 'max_len': 100},
@@ -53,6 +54,7 @@ def get_category(category_id):
 
 
 @api_v1.route('/categories', methods=['POST'])
+@admin_required
 def create_category():
     """Створити категорію
     ---
@@ -91,6 +93,7 @@ def create_category():
 
 
 @api_v1.route('/categories/<int:category_id>', methods=['PUT'])
+@admin_required
 def update_category(category_id):
     """Оновити категорію
     ---
@@ -117,6 +120,7 @@ def update_category(category_id):
 
 
 @api_v1.route('/categories/<int:category_id>', methods=['DELETE'])
+@admin_required
 def delete_category(category_id):
     """Видалити категорію (товари й підкатегорії залишаються без категорії)
     ---
