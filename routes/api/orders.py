@@ -112,8 +112,13 @@ def create_order():
           items: {type: array, items: {type: object}}
     responses:
       201: {description: Створено, schema: {$ref: '#/definitions/Order'}}
+      401: {description: Для оформлення замовлення потрібно увійти}
       400: {description: Помилка валідації, schema: {$ref: '#/definitions/Error'}}
     """
+    user = get_current_user()
+    if user is None:
+        raise ApiError('Щоб оформити замовлення, увійдіть у свій акаунт.', 401)
+
     body = get_json_body()
     data = validate_fields(body, ORDER_RULES)
 
@@ -141,7 +146,6 @@ def create_order():
     if missing:
         raise ApiError('Помилка валідації', 400, {'items': f'Товари не існують: {missing}'})
 
-    user = get_current_user()
     if user is not None and user['role'] == 'customer' \
             and data['email'].casefold() != user['email'].casefold():
         raise ApiError('Email замовлення має збігатися з email профілю.', 400)

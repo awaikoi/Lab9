@@ -53,6 +53,7 @@
 
         <form id="checkoutForm" class="space-y-4">
             <h2 class="text-lg font-bold">Оформлення замовлення</h2>
+            {% if current_user %}
             <div>
                 <label class="mb-1.5 block text-sm font-semibold">Email</label>
                 <input name="email" type="email" autocomplete="email" required
@@ -71,6 +72,19 @@
             <button type="submit" class="w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-[#EBDFE7]">
                 Оформити замовлення
             </button>
+            {% else %}
+            <p class="text-sm leading-6 text-ink/70">
+                Щоб завершити покупку, увійдіть у свій акаунт або створіть профіль.
+            </p>
+            <a href="{{ url_for('auth.login', next=url_for('shop.cart')) }}"
+               class="block w-full rounded-xl bg-accent px-5 py-3.5 text-center text-sm font-bold text-[#EBDFE7] transition hover:bg-[#5C4B57]">
+                Увійти, щоб оформити замовлення
+            </a>
+            <a href="{{ url_for('auth.register', next=url_for('shop.cart')) }}"
+               class="block text-center text-sm font-semibold text-accent hover:underline">
+                Створити профіль
+            </a>
+            {% endif %}
         </form>
     </aside>
 </div>

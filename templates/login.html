@@ -25,7 +25,8 @@
     </form>
     <p class="mt-5 text-center text-sm text-ink/65">
         Ще не маєте профілю?
-        <a href="{{ url_for('auth.register') }}" class="font-bold text-accent hover:underline">Створити</a>
+        <a href="{{ url_for('auth.register', next=next_url) if next_url else url_for('auth.register') }}"
+           class="font-bold text-accent hover:underline">Створити</a>
     </p>
 </section>
 {% endblock %}

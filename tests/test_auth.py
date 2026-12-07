@@ -34,6 +34,51 @@ def test_registration_creates_customer_and_logs_them_in(guest_client):
     assert "Покупець".encode() in profile.data
 
 
+def test_registration_from_checkout_returns_customer_to_cart(guest_client):
+    registration_page = guest_client.get("/register?next=/cart")
+    response = guest_client.post(
+        "/register?next=/cart",
+        data={
+            "csrf_token": csrf_from(registration_page),
+            "name": "Покупець",
+            "email": "buyer@example.com",
+            "address": "м. Луцьк",
+            "password": "customer-password-123",
+        },
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/cart")
+
+
+def test_guest_cart_prompts_login_and_keeps_return_path(guest_client):
+    response = guest_client.get("/cart")
+
+    assert response.status_code == 200
+    assert b"/login?next=/cart" in response.data
+    assert b"/register?next=/cart" in response.data
+    assert "Оформити замовлення".encode() not in response.data
+
+
+def test_guest_cannot_create_orders_via_api(admin_client, guest_client):
+    product = admin_client.post(
+        "/api/v1/products",
+        json={"name": "Товар", "price": 25, "stock": 2},
+    ).get_json()
+
+    response = guest_client.post(
+        "/api/v1/orders",
+        json={
+            "email": "buyer@example.com",
+            "address": "м. Луцьк",
+            "items": [{"product_id": product["id"], "quantity": 1}],
+        },
+    )
+
+    assert response.status_code == 401
+    assert "увійдіть" in response.get_json()["error"]["message"]
+
+
 def test_registration_rejects_missing_csrf_token(guest_client):
     response = guest_client.post(
         "/register",

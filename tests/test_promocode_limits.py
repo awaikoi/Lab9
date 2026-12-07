@@ -251,6 +251,15 @@ def test_both_limits_work_together(client):
 
 # ------------------------------------------------------- перевірка в кошику
 
+def test_validate_endpoint_returns_404_for_unknown_code(client):
+    response = client.get(
+        "/api/v1/promocodes/UNKNOWN/validate?subtotal=100"
+    )
+
+    assert response.status_code == 404
+    assert response.get_json()["error"]["message"] == "Промокод не знайдено"
+
+
 def test_validate_endpoint_reports_exhausted_limit(client):
     product_id = make_product(client)
     make_promo(client, max_uses=1)
