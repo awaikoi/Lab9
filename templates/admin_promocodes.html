@@ -17,6 +17,7 @@
                     <th class="px-4 py-3">Знижка</th>
                     <th class="px-4 py-3">Мінімум</th>
                     <th class="px-4 py-3">Діє до</th>
+                    <th class="px-4 py-3">Використано</th>
                     <th class="px-4 py-3">Активний</th>
                     <th class="px-4 py-3">Дії</th>
                 </tr>
@@ -54,6 +55,19 @@
             <input name="expires_at" type="date"
                    class="block w-full rounded-xl border border-line bg-[#fff7f9] px-3 py-2.5">
         </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="mb-1.5 block text-sm font-semibold">Загальний ліміт</label>
+                <input name="max_uses" type="number" min="1" step="1" placeholder="Без ліміту"
+                       class="block w-full rounded-xl border border-line bg-[#fff7f9] px-3 py-2.5">
+            </div>
+            <div>
+                <label class="mb-1.5 block text-sm font-semibold">На один email</label>
+                <input name="max_uses_per_email" type="number" min="1" step="1" placeholder="Без ліміту"
+                       class="block w-full rounded-xl border border-line bg-[#fff7f9] px-3 py-2.5">
+            </div>
+        </div>
+        <p class="-mt-2 text-xs text-ink/55">Залиште порожнім, якщо ліміт не потрібен. Скасовані замовлення в ліміт не входять.</p>
         <label class="flex items-center gap-2 text-sm font-semibold">
             <input name="active" type="checkbox" checked class="h-4 w-4 accent-[#881337]">
             Активний

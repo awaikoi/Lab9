@@ -4,6 +4,7 @@ from datetime import datetime
 from flask import current_app, g
 
 ORDER_STATUSES = ['Нове', 'В обробці', 'Відправлено', 'Доставлено', 'Скасовано']
+CANCELLED_STATUS = 'Скасовано'
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS feedback (
@@ -52,7 +53,9 @@ CREATE TABLE IF NOT EXISTS promocodes (
     discount_amount REAL NOT NULL DEFAULT 0 CHECK (discount_amount >= 0),
     min_order REAL NOT NULL DEFAULT 0 CHECK (min_order >= 0),
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
-    expires_at TEXT
+    expires_at TEXT,
+    max_uses INTEGER CHECK (max_uses IS NULL OR max_uses > 0),
+    max_uses_per_email INTEGER CHECK (max_uses_per_email IS NULL OR max_uses_per_email > 0)
 );
 
 -- Проміжна таблиця зв'язку «багато-до-багатьох» між замовленнями й товарами.
@@ -118,6 +121,18 @@ def init_db():
         db.execute('ALTER TABLE orders ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0')
     if 'promo_code' not in order_columns:
         db.execute('ALTER TABLE orders ADD COLUMN promo_code TEXT')
+
+    promo_columns = {row['name'] for row in db.execute('PRAGMA table_info(promocodes)')}
+    if 'max_uses' not in promo_columns:
+        db.execute(
+            'ALTER TABLE promocodes ADD COLUMN max_uses INTEGER '
+            'CHECK (max_uses IS NULL OR max_uses > 0)'
+        )
+    if 'max_uses_per_email' not in promo_columns:
+        db.execute(
+            'ALTER TABLE promocodes ADD COLUMN max_uses_per_email INTEGER '
+            'CHECK (max_uses_per_email IS NULL OR max_uses_per_email > 0)'
+        )
     db.commit()
 
 
@@ -355,20 +370,44 @@ def effective_product_price(product):
     return round(float(product['price']) * (1 - discount / 100), 2)
 
 
+# Скільки разів промокод уже використано: рахуємо замовлення з цим кодом, крім скасованих.
+# Окремого лічильника немає, тому скасування чи видалення замовлення само повертає використання.
+_USED_COUNT_SQL = (
+    '(SELECT COUNT(*) FROM orders o '
+    'WHERE upper(o.promo_code) = upper(p.code) AND o.status != ?) AS used_count'
+)
+
+
 def get_promocodes():
     return get_db().execute(
-        'SELECT * FROM promocodes ORDER BY id DESC'
+        f'SELECT p.*, {_USED_COUNT_SQL} FROM promocodes p ORDER BY p.id DESC',
+        (CANCELLED_STATUS,),
     ).fetchall()
 
 
 def get_promocode(code):
     return get_db().execute(
-        'SELECT * FROM promocodes WHERE upper(code) = upper(?)',
-        (code.strip(),),
+        f'SELECT p.*, {_USED_COUNT_SQL} FROM promocodes p WHERE upper(p.code) = upper(?)',
+        (CANCELLED_STATUS, code.strip()),
     ).fetchone()
 
 
-def add_promocode(code, discount_percent=0, discount_amount=0, min_order=0, active=True, expires_at=None):
+def count_promocode_uses_by_email(code, email):
+    """Скільки не скасованих замовлень із цим промокодом оформлено на цей email."""
+    return get_db().execute(
+        'SELECT COUNT(*) FROM orders '
+        'WHERE upper(promo_code) = upper(?) AND lower(email) = lower(?) AND status != ?',
+        (code.strip(), email.strip(), CANCELLED_STATUS),
+    ).fetchone()[0]
+
+
+def _check_limit(name, value):
+    if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
+        raise ValueError(f'{name} має бути цілим числом від 1 або порожнім (без ліміту).')
+
+
+def add_promocode(code, discount_percent=0, discount_amount=0, min_order=0, active=True,
+                  expires_at=None, max_uses=None, max_uses_per_email=None):
     code = code.strip().upper()
     if not code:
         raise ValueError('Вкажіть промокод.')
@@ -376,25 +415,33 @@ def add_promocode(code, discount_percent=0, discount_amount=0, min_order=0, acti
         raise ValueError('Відсоткова знижка має бути від 0 до 100.')
     if discount_amount < 0:
         raise ValueError('Фіксована знижка не може бути відʼємною.')
+    _check_limit('Загальний ліміт використань', max_uses)
+    _check_limit('Ліміт на один email', max_uses_per_email)
     db = get_db()
     with db:
         cur = db.execute(
-            'INSERT INTO promocodes (code, discount_percent, discount_amount, min_order, active, expires_at) '
-            'VALUES (?, ?, ?, ?, ?, ?)',
-            (code, discount_percent, discount_amount, min_order, 1 if active else 0, expires_at),
+            'INSERT INTO promocodes (code, discount_percent, discount_amount, min_order, active, '
+            'expires_at, max_uses, max_uses_per_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (code, discount_percent, discount_amount, min_order, 1 if active else 0,
+             expires_at, max_uses, max_uses_per_email),
         )
         return cur.lastrowid
 
 
-def update_promocode(promo_id, code, discount_percent=0, discount_amount=0, min_order=0, active=True, expires_at=None):
+def update_promocode(promo_id, code, discount_percent=0, discount_amount=0, min_order=0, active=True,
+                     expires_at=None, max_uses=None, max_uses_per_email=None):
     code = code.strip().upper()
     if not code:
         raise ValueError('Вкажіть промокод.')
+    _check_limit('Загальний ліміт використань', max_uses)
+    _check_limit('Ліміт на один email', max_uses_per_email)
     db = get_db()
     with db:
         db.execute(
-            'UPDATE promocodes SET code=?, discount_percent=?, discount_amount=?, min_order=?, active=?, expires_at=? WHERE id=?',
-            (code, discount_percent, discount_amount, min_order, 1 if active else 0, expires_at, promo_id),
+            'UPDATE promocodes SET code=?, discount_percent=?, discount_amount=?, min_order=?, '
+            'active=?, expires_at=?, max_uses=?, max_uses_per_email=? WHERE id=?',
+            (code, discount_percent, discount_amount, min_order, 1 if active else 0,
+             expires_at, max_uses, max_uses_per_email, promo_id),
         )
 
 
@@ -403,7 +450,14 @@ def delete_promocode(promo_id):
         db.execute('DELETE FROM promocodes WHERE id = ?', (promo_id,))
 
 
-def validate_promocode(code, subtotal):
+def _promo_field(promo, name):
+    """Значення поля промокоду або None, якщо поля немає (працює і з sqlite3.Row, і зі словником)."""
+    return promo[name] if name in promo.keys() else None
+
+
+def validate_promocode(code, subtotal, email=None):
+    """Перевіряє промокод. email потрібен для ліміту «на одного покупця»;
+    без нього ця перевірка пропускається (наприклад, на сторінці кошика до введення email)."""
     promo = get_promocode(code)
     if promo is None:
         return None, 'Промокод не знайдено.'
@@ -411,6 +465,15 @@ def validate_promocode(code, subtotal):
         return None, 'Цей промокод неактивний.'
     if promo['expires_at'] and promo['expires_at'] < now()[:10]:
         return None, 'Термін дії промокоду завершено.'
+
+    max_uses = _promo_field(promo, 'max_uses')
+    if max_uses is not None and (_promo_field(promo, 'used_count') or 0) >= max_uses:
+        return None, 'Ліміт використань цього промокоду вичерпано.'
+
+    per_email = _promo_field(promo, 'max_uses_per_email')
+    if per_email is not None and email and count_promocode_uses_by_email(promo['code'], email) >= per_email:
+        return None, 'Ви вже використали цей промокод максимально дозволену кількість разів.'
+
     if subtotal < promo['min_order']:
         return None, f'Мінімальна сума замовлення для цього промокоду: {promo["min_order"]:.2f} грн.'
     return promo, None
@@ -442,7 +505,9 @@ def create_order(email, address, cart, promo_code=None):
         promo = None
         promo_discount = 0
         if promo_code:
-            promo, error = validate_promocode(promo_code, subtotal)
+            # Перевірка лімітів і вставка замовлення — в одній транзакції (BEGIN IMMEDIATE вище),
+            # тому два одночасні замовлення не зможуть обійти ліміт.
+            promo, error = validate_promocode(promo_code, subtotal, email=email)
             if error:
                 raise ValueError(error)
             promo_discount = calculate_promocode_discount(promo, subtotal)
