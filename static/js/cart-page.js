@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             image.src = product.image_url || '';
             image.alt = product.name;
             image.className =
-                'h-20 w-20 rounded-xl border border-line bg-[#fff7f9] object-cover';
+                'h-20 w-20 rounded-xl border border-line bg-[#EBDFE7] object-cover';
             if (!product.image_url) {
                 image.classList.add('hidden');
             }
@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
             quantity.value = item.quantity;
 
             quantity.className =
-                'w-20 rounded-xl border border-line bg-[#fbfaf8] px-3 py-2';
+                'w-20 rounded-xl border border-line bg-[#EBDFE7] px-3 py-2';
 
             quantity.addEventListener('change', () => {
                 Cart.set(product.id, quantity.value);
@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const remove = element('button', 'Видалити');
 
-            remove.className = 'justify-self-start text-sm font-semibold text-red-700 hover:underline sm:justify-self-end';
+            remove.className = 'justify-self-start text-sm font-semibold text-[#261F28] hover:underline sm:justify-self-end';
 
             remove.onclick = () => {
                 Cart.remove(product.id);

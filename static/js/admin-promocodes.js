@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `${promo.used_count} / ∞`
                 : `${promo.used_count} / ${promo.max_uses}`;
             usage.className = promo.uses_left === 0
-                ? 'px-4 py-3 font-semibold text-red-700'
+                ? 'px-4 py-3 font-semibold text-[#261F28]'
                 : 'px-4 py-3';
 
             if (promo.max_uses_per_email !== null) {
@@ -58,8 +58,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const badge = document.createElement('span');
             badge.textContent = promo.active ? 'Так' : 'Ні';
             badge.className = promo.active
-                ? 'rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800'
-                : 'rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-600';
+                ? 'rounded-full bg-[#C8B4C4] px-2.5 py-1 text-xs font-bold text-[#261F28]'
+                : 'rounded-full bg-[#C8B4C4] px-2.5 py-1 text-xs font-bold text-[#261F28]';
             active.className = 'px-4 py-3';
             active.append(badge);
             row.append(active);
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             button.textContent = 'Видалити';
             button.className =
-                'rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50';
+                'rounded-lg border border-[#978090] px-3 py-1.5 text-sm font-semibold text-[#261F28] transition hover:bg-[#C8B4C4]';
 
             button.onclick = async () => {
                 if (!confirm('Видалити промокод?')) return;

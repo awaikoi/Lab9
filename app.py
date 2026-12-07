@@ -3,7 +3,7 @@ from datetime import datetime
 
 import sqlite3
 
-from flask import Flask, render_template
+from flask import Flask, render_template, send_from_directory
 
 import models
 
@@ -63,6 +63,10 @@ def about():
 @app.route('/api-demo')
 def api_demo():
     return render_template('api-demo.html')
+
+@app.route('/favicon.ico')
+def favicon():
+    return send_from_directory(app.static_folder, 'favicon.svg', mimetype='image/svg+xml')
 
 @app.route('/health')
 def health():

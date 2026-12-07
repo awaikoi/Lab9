@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.className =
                 `h-10 min-w-10 rounded-xl border px-3 text-sm font-semibold ${
                     targetPage === page
-                        ? 'border-accent bg-accent text-white'
+                        ? 'border-accent bg-accent text-[#EBDFE7]'
                         : 'border-line bg-surface text-ink/70'
                 }`;
             button.onclick = () => {
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 image.alt = product.name;
 
                 image.className =
-                    'mb-3 h-44 w-full rounded-xl bg-[#fff7f9] object-cover';
+                    'mb-3 h-44 w-full rounded-xl bg-[#EBDFE7] object-cover';
                 if (!product.image_url) {
                     image.classList.add('hidden');
                 }
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 edit.textContent = 'Редагувати';
 
                 edit.className =
-                    'rounded-lg border border-accent/20 px-3 py-2 text-sm font-bold text-accent transition hover:bg-[#fff7f9]';
+                    'rounded-lg border border-accent/20 px-3 py-2 text-sm font-bold text-accent transition hover:bg-[#EBDFE7]';
 
                 const toggleActive = document.createElement('button');
                 const permanentlyDelete = document.createElement('button');
@@ -102,14 +102,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? 'Активний'
                         : 'Неактивний';
                     status.className = product.is_active
-                        ? 'mt-2 text-sm font-semibold text-green-700'
+                        ? 'mt-2 text-sm font-semibold text-[#261F28]'
                         : 'mt-2 text-sm font-semibold text-ink/50';
                     toggleActive.textContent = product.is_active
                         ? 'Деактивувати'
                         : 'Відновити';
                     toggleActive.className = product.is_active
-                        ? 'rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50'
-                        : 'rounded-lg border border-green-200 px-3 py-2 text-sm font-bold text-green-700 transition hover:bg-green-50';
+                        ? 'rounded-lg border border-[#978090] px-3 py-2 text-sm font-bold text-[#261F28] transition hover:bg-[#C8B4C4]'
+                        : 'rounded-lg border border-[#978090] px-3 py-2 text-sm font-bold text-[#261F28] transition hover:bg-[#C8B4C4]';
                     permanentlyDelete.hidden = Boolean(product.is_active);
                 };
                 updateStatus();
@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 permanentlyDelete.textContent = 'Видалити назавжди';
                 permanentlyDelete.className =
-                    'rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-800 transition hover:bg-red-50';
+                    'rounded-lg border border-[#978090] px-3 py-2 text-sm font-bold text-[#261F28] transition hover:bg-[#C8B4C4]';
                 permanentlyDelete.onclick = async () => {
                     if (
                         !confirm(

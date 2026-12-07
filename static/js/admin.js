@@ -12,18 +12,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const badge = document.createElement('span');
 
         const colors = {
-            'Нове': 'bg-sky-100 text-sky-800',
-            'В обробці': 'bg-amber-100 text-amber-800',
-            'Відправлено': 'bg-violet-100 text-violet-800',
-            'Доставлено': 'bg-emerald-100 text-emerald-800',
-            'Скасовано': 'bg-red-100 text-red-800'
+            'Нове': 'bg-[#C8B4C4] text-[#261F28]',
+            'В обробці': 'bg-[#C8B4C4] text-[#261F28]',
+            'Відправлено': 'bg-[#C8B4C4] text-[#261F28]',
+            'Доставлено': 'bg-[#C8B4C4] text-[#261F28]',
+            'Скасовано': 'bg-[#C8B4C4] text-[#261F28]'
         };
 
         badge.textContent = status;
 
         badge.className =
         `inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${
-            colors[status] || 'bg-gray-100 text-gray-800'
+            colors[status] || 'bg-[#C8B4C4] text-[#261F28]'
         }`;
 
         return badge;
@@ -116,12 +116,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             details.href = `/admin/order/${order.id}`;
             details.textContent = 'Деталі';
-            details.className = 'mr-3 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-accent transition hover:bg-[#fff7f9]';
+            details.className = 'mr-3 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-accent transition hover:bg-[#EBDFE7]';
 
             const remove = document.createElement('button');
 
             remove.textContent = 'Видалити';
-            remove.className = 'rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-50';
+            remove.className = 'rounded-lg border border-[#978090] px-3 py-1.5 text-xs font-bold text-[#261F28] transition hover:bg-[#C8B4C4]';
 
             remove.onclick = async () => {
                 if (!confirm(
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.className =
                 `h-10 min-w-10 rounded-xl border px-3 text-sm font-semibold ${
                     targetPage === orderPage
-                        ? 'border-accent bg-accent text-white'
+                        ? 'border-accent bg-accent text-[#EBDFE7]'
                         : 'border-line bg-surface text-ink/70'
                 }`;
             button.onclick = () => {
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const remove = document.createElement('button');
 
             remove.textContent = 'Видалити';
-            remove.className = 'mt-4 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-50';
+            remove.className = 'mt-4 rounded-lg border border-[#978090] px-3 py-1.5 text-xs font-bold text-[#261F28] transition hover:bg-[#C8B4C4]';
 
             remove.onclick = async () => {
                 if (!confirm('Видалити відгук?')) return;
@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const message = document.createElement('p');
         message.textContent = error.message;
-        message.className = 'text-sm text-red-700';
+        message.className = 'text-sm text-[#261F28]';
 
         const button = document.createElement('button');
 

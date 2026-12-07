@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image.alt = product.name;
 
         image.className =
-            'h-52 w-full rounded-xl bg-[#f5f2ed] object-cover';
+            'h-52 w-full rounded-xl bg-[#C8B4C4] object-cover';
 
         if (!product.image_url) {
             image.classList.add('hidden');
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `-${product.discount_percent}%`;
 
             discount.className =
-                'rounded-md bg-accent px-2 py-1 text-[11px] font-bold text-white';
+                'rounded-md bg-accent px-2 py-1 text-[11px] font-bold text-[#EBDFE7]';
 
             discountWrap.append(oldPrice, discount);
         }
@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Number(product.stock) <= 0) {
             const availability = document.createElement('p');
             availability.textContent = 'Немає в наявності';
-            availability.className = 'mt-2 px-1 text-sm font-semibold text-red-700';
+            availability.className = 'mt-2 px-1 text-sm font-semibold text-[#261F28]';
             card.append(availability);
         }
 
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         button.disabled = !inStock;
 
         button.className =
-            'mt-1 w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(136,19,55,.12)] hover:bg-[#9f1239] disabled:cursor-not-allowed disabled:opacity-50';
+            'mt-1 w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-[#EBDFE7] shadow-[0_6px_16px_rgba(92,75,87,.12)] hover:bg-[#5C4B57] disabled:cursor-not-allowed disabled:opacity-50';
 
         button.addEventListener('click', () => {
             if (!inStock) return;
@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.className =
                 `h-10 min-w-10 rounded-xl border px-3 text-sm font-semibold transition ${
                     i === page
-                        ? 'border-accent bg-accent text-white'
+                        ? 'border-accent bg-accent text-[#EBDFE7]'
                         : 'border-line bg-surface text-ink/70 hover:border-accent/30 hover:text-accent'
                 }`;
 

@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 parentName.textContent =
                     category.parent_name || 'Коренева категорія';
                 parentName.className =
-                    'rounded-full border border-line bg-[#fff7f9] px-3 py-1 text-xs text-ink/60';
+                    'rounded-full border border-line bg-[#EBDFE7] px-3 py-1 text-xs text-ink/60';
 
                 item.append(name, parentName);
 
