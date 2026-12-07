@@ -139,6 +139,43 @@ def check_promocode(code):
                     'total': round(subtotal - discount, 2)}), 200
 
 
+@api_v1.route('/promocodes/<int:promo_id>', methods=['PATCH'])
+def patch_promocode(promo_id):
+    row = models.get_db().execute(
+        'SELECT * FROM promocodes WHERE id = ?', (promo_id,)
+    ).fetchone()
+    if row is None:
+        raise ApiError('Промокод не знайдено', 404)
+
+    data = validate_fields(get_json_body(), PROMO_RULES, partial=True)
+    if not data:
+        raise ApiError('Передайте хоча б одне поле для оновлення', 400)
+
+    current = dict(row)
+    updated = {**current, **data}
+    if updated['discount_percent'] == 0 and updated['discount_amount'] == 0:
+        raise ApiError('Помилка валідації', 400,
+                       {'discount_percent': 'Вкажіть discount_percent або discount_amount більше 0'})
+
+    try:
+        models.update_promocode(
+            promo_id,
+            updated['code'],
+            discount_percent=updated['discount_percent'],
+            discount_amount=updated['discount_amount'],
+            min_order=updated['min_order'],
+            active=bool(updated['active']),
+            expires_at=updated['expires_at'],
+            max_uses=updated['max_uses'],
+            max_uses_per_email=updated['max_uses_per_email'],
+        )
+    except sqlite3.IntegrityError:
+        raise ApiError('Промокод з таким кодом уже існує', 409)
+    except ValueError as error:
+        raise ApiError(str(error), 400)
+    return jsonify(_promo_to_dict(models.get_promocode(updated['code']))), 200
+
+
 @api_v1.route('/promocodes/<int:promo_id>', methods=['DELETE'])
 def delete_promocode(promo_id):
     """Видалити промокод

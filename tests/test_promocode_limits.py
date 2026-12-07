@@ -299,6 +299,33 @@ def test_update_promocode_changes_limits(app):
         assert row["max_uses_per_email"] == 2
 
 
+def test_patch_promocode_changes_limits(client):
+    promo = make_promo(client)
+
+    response = client.patch(
+        f"/api/v1/promocodes/{promo['id']}",
+        json={"max_uses": 5, "max_uses_per_email": 2},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["max_uses"] == 5
+    assert response.get_json()["max_uses_per_email"] == 2
+
+
+def test_duplicate_promocode_is_case_and_space_insensitive(app):
+    with app.app_context():
+        models.add_promocode("  summer  ", discount_percent=10)
+
+        with pytest.raises(sqlite3.IntegrityError):
+            models.add_promocode("SUMMER", discount_percent=5)
+
+
+def test_promocode_limit_rejects_too_large_value(app):
+    with app.app_context():
+        with pytest.raises(ValueError):
+            models.add_promocode("BIG", discount_percent=5, max_uses=1_000_001)
+
+
 def test_init_db_migrates_old_promocodes_table(app, tmp_path, monkeypatch):
     old_db = tmp_path / "old.sqlite"
     connection = sqlite3.connect(old_db)

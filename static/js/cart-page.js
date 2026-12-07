@@ -13,6 +13,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let products = [];
     let promo = Cart.getPromo();
 
+    if (promo?.code) {
+        promoForm.elements.code.value = promo.code;
+    }
+
     function element(tag, text) {
         const node = document.createElement(tag);
 
@@ -168,8 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         products = results.filter(Boolean);
-
         render();
+
+        if (promo?.code) {
+            promoForm.elements.code.value = promo.code;
+            await validatePromo();
+        }
     }
 
     async function validatePromo() {
