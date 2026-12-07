@@ -55,13 +55,16 @@
             <h2 class="text-lg font-bold">Оформлення замовлення</h2>
             <div>
                 <label class="mb-1.5 block text-sm font-semibold">Email</label>
-                <input name="email" type="email" required
+                <input name="email" type="email" autocomplete="email" required
+                       value="{{ current_user['email'] if current_user else '' }}"
+                       {% if current_user and current_user['role'] == 'customer' %}readonly{% endif %}
                        class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-2.5">
                 <p data-error="email" class="mt-1 text-sm text-[#261F28]"></p>
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-semibold">Адреса доставки</label>
-                <input name="address" maxlength="300" required
+                <input name="address" autocomplete="street-address" maxlength="300" required
+                       value="{{ current_user['address'] if current_user else '' }}"
                        class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-2.5">
                 <p data-error="address" class="mt-1 text-sm text-[#261F28]"></p>
             </div>

@@ -2,6 +2,7 @@ import sqlite3
 from datetime import datetime
 
 from flask import current_app, g
+from werkzeug.security import generate_password_hash
 
 ORDER_STATUSES = ['Нове', 'В обробці', 'Відправлено', 'Доставлено', 'Скасовано']
 CANCELLED_STATUS = 'Скасовано'
@@ -34,6 +35,16 @@ CREATE TABLE IF NOT EXISTS products (
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
 );
 
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS orders (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     email       TEXT NOT NULL,
@@ -43,7 +54,8 @@ CREATE TABLE IF NOT EXISTS orders (
     date        TEXT NOT NULL,
     subtotal    REAL NOT NULL DEFAULT 0,
     discount_amount REAL NOT NULL DEFAULT 0,
-    promo_code  TEXT
+    promo_code  TEXT,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS promocodes (
@@ -91,6 +103,45 @@ def close_db(exception=None):
         db.close()
 
 
+def get_user_by_id(user_id):
+    return get_db().execute(
+        'SELECT id, email, name, address, role, created_at FROM users WHERE id = ?',
+        (user_id,),
+    ).fetchone()
+
+
+def get_user_by_email(email):
+    return get_db().execute(
+        'SELECT * FROM users WHERE email = ? COLLATE NOCASE',
+        (email.strip(),),
+    ).fetchone()
+
+
+def add_user(email, name, address, password_hash):
+    with get_db() as db:
+        cursor = db.execute(
+            'INSERT INTO users (email, name, address, password_hash, role, created_at) '
+            "VALUES (?, ?, ?, ?, 'customer', ?)",
+            (email.strip().lower(), name.strip(), address.strip(), password_hash, now()),
+        )
+        return cursor.lastrowid
+
+
+def update_user_profile(user_id, name, address):
+    with get_db() as db:
+        db.execute(
+            'UPDATE users SET name = ?, address = ? WHERE id = ?',
+            (name.strip(), address.strip(), user_id),
+        )
+
+
+def get_user_orders(user_id):
+    return get_db().execute(
+        'SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC',
+        (user_id,),
+    ).fetchall()
+
+
 def init_db():
     db = get_db()
     db.executescript(SCHEMA)
@@ -121,6 +172,11 @@ def init_db():
         db.execute('ALTER TABLE orders ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0')
     if 'promo_code' not in order_columns:
         db.execute('ALTER TABLE orders ADD COLUMN promo_code TEXT')
+    if 'user_id' not in order_columns:
+        db.execute(
+            'ALTER TABLE orders ADD COLUMN user_id INTEGER '
+            'REFERENCES users(id) ON DELETE SET NULL'
+        )
 
     promo_columns = {row['name'] for row in db.execute('PRAGMA table_info(promocodes)')}
     if 'max_uses' not in promo_columns:
@@ -132,6 +188,21 @@ def init_db():
         db.execute(
             'ALTER TABLE promocodes ADD COLUMN max_uses_per_email INTEGER '
             'CHECK (max_uses_per_email IS NULL OR max_uses_per_email > 0)'
+        )
+
+    admin_email = current_app.config.get('ADMIN_EMAIL')
+    admin_password = current_app.config.get('ADMIN_PASSWORD')
+    if bool(admin_email) != bool(admin_password):
+        raise RuntimeError('Для створення адміна задайте обидва параметри ADMIN_EMAIL та ADMIN_PASSWORD.')
+    if admin_email and admin_password:
+        admin_email = admin_email.strip().lower()
+        if len(admin_password) < 12:
+            raise RuntimeError('ADMIN_PASSWORD має містити щонайменше 12 символів.')
+        db.execute(
+            'INSERT INTO users (email, name, password_hash, role, created_at) '
+            "VALUES (?, 'Адміністратор', ?, 'admin', ?) "
+            'ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash, role = excluded.role',
+            (admin_email, generate_password_hash(admin_password), now()),
         )
     db.commit()
 
@@ -493,7 +564,7 @@ add_promo = add_promocode
 delete_promo = delete_promocode
 
 
-def create_order(email, address, cart, promo_code=None):
+def create_order(email, address, cart, promo_code=None, user_id=None):
     db = get_db()
     with db:
         db.execute('BEGIN IMMEDIATE')
@@ -526,9 +597,10 @@ def create_order(email, address, cart, promo_code=None):
                 )
 
         cur = db.execute(
-            'INSERT INTO orders (email, address, total_price, status, date, subtotal, discount_amount, promo_code) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            (email, address, total, ORDER_STATUSES[0], now(), subtotal, promo_discount, promo['code'] if promo else None),
+            'INSERT INTO orders (email, address, total_price, status, date, subtotal, discount_amount, '
+            'promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (email, address, total, ORDER_STATUSES[0], now(), subtotal, promo_discount,
+             promo['code'] if promo else None, user_id),
         )
         order_id = cur.lastrowid
         db.executemany(

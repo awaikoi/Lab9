@@ -1,10 +1,20 @@
 import sqlite3
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 import models
+from .auth import get_current_user
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+@admin_bp.before_request
+def require_admin():
+    user = get_current_user()
+    if user is None:
+        return redirect(url_for('auth.login', next=request.full_path))
+    if user['role'] != 'admin':
+        abort(403)
 
 
 
@@ -34,6 +44,11 @@ def categories():
 @admin_bp.route('/promocodes')
 def promocodes():
     return render_template('admin_promocodes.html')
+
+
+@admin_bp.route('/api-demo')
+def api_demo():
+    return render_template('api-demo.html')
 
 
 # ------------------------------------------------------------- товари

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Мій профіль{% endblock %}
+{% block content %}
+<header class="mb-6">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Особистий простір</p>
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Привіт, {{ user['name'] }}!</h1>
+</header>
+
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+    <section class="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+        <h2 class="mb-4 text-xl font-bold">Мої дані</h2>
+        <form method="post" action="{{ url_for('auth.profile') }}" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="block">
+                <span class="mb-1.5 block text-sm font-semibold">Ім'я</span>
+                <input name="name" autocomplete="name" required maxlength="100" value="{{ user['name'] }}"
+                       class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-sm font-semibold">Email</span>
+                <input type="email" value="{{ user['email'] }}" disabled
+                       class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3 opacity-70">
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-sm font-semibold">Адреса доставки</span>
+                <input name="address" autocomplete="street-address" maxlength="300" value="{{ user['address'] }}"
+                       class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+            </label>
+            <button type="submit" class="w-full rounded-xl bg-accent px-5 py-3 text-sm font-bold text-[#EBDFE7]">
+                Зберегти зміни
+            </button>
+        </form>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="mt-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="w-full rounded-xl border border-line px-5 py-3 text-sm font-semibold text-ink/70 hover:text-accent">
+                Вийти з профілю
+            </button>
+        </form>
+    </section>
+
+    <section class="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+                <p class="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-accent">Покупки</p>
+                <h2 class="text-xl font-bold">Історія замовлень</h2>
+            </div>
+            <span class="text-sm text-ink/55">{{ orders|length }} зам.</span>
+        </div>
+        {% if orders %}
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[440px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wide text-ink/55">
+                    <tr class="border-b border-line">
+                        <th class="px-3 py-3">№</th>
+                        <th class="px-3 py-3">Дата</th>
+                        <th class="px-3 py-3">Статус</th>
+                        <th class="px-3 py-3 text-right">Сума</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr class="border-b border-line/60 last:border-0">
+                        <td class="px-3 py-3 font-semibold">#{{ order['id'] }}</td>
+                        <td class="px-3 py-3">{{ order['date'] }}</td>
+                        <td class="px-3 py-3">{{ order['status'] }}</td>
+                        <td class="px-3 py-3 text-right font-semibold">{{ '%.2f'|format(order['total_price']) }} грн</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="rounded-xl border border-dashed border-line px-4 py-10 text-center">
+            <p class="font-semibold">Замовлень поки немає</p>
+            <p class="mt-1 text-sm text-ink/55">Коли зробите покупку, вона з'явиться тут.</p>
+            <a href="{{ url_for('shop.shop') }}" class="mt-4 inline-flex rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-[#EBDFE7]">
+                До каталогу
+            </a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

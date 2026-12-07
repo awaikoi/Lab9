@@ -15,7 +15,11 @@ from app import app as flask_app
 
 @pytest.fixture
 def app():
-    flask_app.config.update(TESTING=True)
+    flask_app.config.update(
+        TESTING=True,
+        ADMIN_EMAIL="admin@example.com",
+        ADMIN_PASSWORD="test-admin-password-123",
+    )
 
     db_path = Path(flask_app.config["DATABASE"])
 
@@ -31,5 +35,25 @@ def app():
 
 
 @pytest.fixture
-def client(app):
+def admin_client(app):
+    return make_logged_in_admin_client(app)
+
+
+@pytest.fixture
+def client(admin_client):
+    # Existing API workflow tests exercise administrator-only mutations.
+    return admin_client
+
+
+@pytest.fixture
+def guest_client(app):
     return app.test_client()
+
+
+def make_logged_in_admin_client(app):
+    client = app.test_client()
+    with app.app_context():
+        admin = models.get_user_by_email("admin@example.com")
+    with client.session_transaction() as session:
+        session["user_id"] = admin["id"]
+    return client

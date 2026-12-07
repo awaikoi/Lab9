@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Вхід{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-sm)] sm:p-8">
+    <header class="mb-6">
+        <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Раді бачити</p>
+        <h1 class="text-3xl font-bold tracking-tight">Вхід до профілю</h1>
+    </header>
+    <form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Email</span>
+            <input name="email" type="email" autocomplete="email" required maxlength="254"
+                   value="{{ request.form.get('email', '') }}"
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+        </label>
+        <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">Пароль</span>
+            <input name="password" type="password" autocomplete="current-password" required
+                   class="block w-full rounded-xl border border-line bg-[#EBDFE7] px-3 py-3">
+        </label>
+        <button type="submit" class="w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-[#EBDFE7]">
+            Увійти
+        </button>
+    </form>
+    <p class="mt-5 text-center text-sm text-ink/65">
+        Ще не маєте профілю?
+        <a href="{{ url_for('auth.register') }}" class="font-bold text-accent hover:underline">Створити</a>
+    </p>
+</section>
+{% endblock %}
