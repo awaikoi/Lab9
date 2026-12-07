@@ -3,10 +3,48 @@
 }
 
 body {
+    position: relative;
     overflow-x: hidden;
     background:
         radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-line) 16%, transparent), transparent 24rem),
         var(--color-base);
+}
+
+body::before {
+    position: fixed;
+    z-index: 0;
+    inset: -8rem;
+    content: "";
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 16% 24%, color-mix(in srgb, var(--color-accent) 14%, transparent) 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 18%, color-mix(in srgb, var(--color-accent) 10%, transparent) 0 3px, transparent 4px),
+        radial-gradient(circle at 63% 68%, color-mix(in srgb, var(--color-line) 34%, transparent) 0 2px, transparent 3px),
+        radial-gradient(circle at 31% 82%, color-mix(in srgb, var(--color-accent) 8%, transparent) 0 4px, transparent 5px);
+    background-size: 21rem 21rem, 27rem 27rem, 19rem 19rem, 31rem 31rem;
+    animation: global-background-drift 36s ease-in-out infinite alternate;
+}
+
+body::after {
+    position: fixed;
+    z-index: 0;
+    width: 26rem;
+    height: 26rem;
+    right: -15rem;
+    top: 22%;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+    box-shadow:
+        0 0 0 5rem color-mix(in srgb, var(--color-accent) 2%, transparent),
+        0 0 0 10rem color-mix(in srgb, var(--color-line) 5%, transparent);
+    animation: global-background-float 18s ease-in-out infinite;
+}
+
+body > * {
+    position: relative;
+    z-index: 1;
 }
 
 :root[data-theme="dark"] body {
@@ -210,6 +248,135 @@ form.rounded-2xl:focus-within {
 @keyframes image-drift {
     0%, 100% { transform: translateY(0) rotate(0); }
     50% { transform: translateY(-7px) rotate(.25deg); }
+}
+
+@keyframes global-background-drift {
+    0% {
+        transform: translate3d(
+            calc(-1.5rem + var(--background-cursor-x, 0px)),
+            calc(-1rem + var(--background-cursor-y, 0px)),
+            0
+        ) scale(1);
+    }
+    50% {
+        transform: translate3d(
+            calc(1rem + var(--background-cursor-x, 0px)),
+            calc(1.5rem + var(--background-cursor-y, 0px)),
+            0
+        ) scale(1.025);
+    }
+    100% {
+        transform: translate3d(
+            calc(-.5rem + var(--background-cursor-x, 0px)),
+            calc(2.5rem + var(--background-cursor-y, 0px)),
+            0
+        ) scale(1);
+    }
+}
+
+@keyframes global-background-float {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(-2.5rem, 3.5rem, 0) rotate(8deg); }
+}
+
+.error-page {
+    position: relative;
+}
+
+.error-card {
+    isolation: isolate;
+}
+
+.error-card::before,
+.error-card::after {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 12%, transparent);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.error-card::before {
+    width: 11rem;
+    height: 11rem;
+    left: -5.5rem;
+    top: 20%;
+    animation: error-orbit 16s linear infinite;
+}
+
+.error-card::after {
+    width: 8rem;
+    height: 8rem;
+    right: -4.5rem;
+    bottom: -2.5rem;
+    animation: error-orbit 12s linear infinite reverse;
+}
+
+.error-orb {
+    position: absolute;
+    z-index: -1;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.error-orb-one {
+    width: 4.5rem;
+    height: 4.5rem;
+    left: 8%;
+    top: 12%;
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    animation: error-float 7s ease-in-out infinite;
+}
+
+.error-orb-two {
+    width: 2.5rem;
+    height: 2.5rem;
+    right: 10%;
+    bottom: 14%;
+    background: color-mix(in srgb, var(--color-line) 22%, transparent);
+    animation: error-float 5.5s ease-in-out infinite reverse;
+}
+
+.error-spark {
+    position: absolute;
+    z-index: 2;
+    color: var(--color-accent);
+    opacity: .48;
+    pointer-events: none;
+    animation: error-spark 4s ease-in-out infinite;
+}
+
+.error-spark-one {
+    left: 19%;
+    bottom: 18%;
+}
+
+.error-spark-two {
+    right: 19%;
+    top: 18%;
+    animation-delay: -1.4s;
+}
+
+.error-spark-three {
+    left: 11%;
+    bottom: 35%;
+    font-size: 2.5rem;
+    animation-delay: -2.3s;
+}
+
+@keyframes error-orbit {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes error-float {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(8px, -14px, 0) scale(1.06); }
+}
+
+@keyframes error-spark {
+    0%, 100% { opacity: .25; transform: scale(.85) rotate(0deg); }
+    50% { opacity: .75; transform: scale(1.12) rotate(14deg); }
 }
 
 @media (max-width: 1023px) {
