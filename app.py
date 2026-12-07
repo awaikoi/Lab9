@@ -4,7 +4,7 @@ from datetime import datetime
 
 import sqlite3
 
-from flask import Flask, render_template, send_from_directory
+from flask import Flask, redirect, render_template, send_from_directory, url_for
 
 import models
 
@@ -72,7 +72,7 @@ def about():
 
 @app.route('/api-demo')
 def api_demo():
-    return render_template('api-demo.html')
+    return redirect(url_for('admin.api_demo'))
 
 @app.route('/favicon.ico')
 def favicon():

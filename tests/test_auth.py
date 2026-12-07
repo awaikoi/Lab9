@@ -181,6 +181,20 @@ def test_only_admin_can_create_products(client, guest_client):
     assert client.post("/api/v1/products", json=payload).status_code == 201
 
 
+def test_api_demo_is_admin_only_and_legacy_url_redirects(client, guest_client):
+    legacy = guest_client.get("/api-demo")
+    assert legacy.status_code == 302
+    assert legacy.headers["Location"].endswith("/admin/api-demo")
+    assert guest_client.get("/admin/api-demo").status_code == 302
+
+    public_home = guest_client.get("/")
+    assert "API демо".encode() not in public_home.data
+
+    admin_page = client.get("/admin/api-demo")
+    assert admin_page.status_code == 200
+    assert "API демо".encode() in admin_page.data
+
+
 def test_customer_cannot_access_admin_panel_and_admin_profile_redirects(client, guest_client):
     register_customer(guest_client)
     assert guest_client.get("/admin/").status_code == 403

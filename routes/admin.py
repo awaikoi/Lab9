@@ -46,6 +46,11 @@ def promocodes():
     return render_template('admin_promocodes.html')
 
 
+@admin_bp.route('/api-demo')
+def api_demo():
+    return render_template('api-demo.html')
+
+
 # ------------------------------------------------------------- товари
 
 
