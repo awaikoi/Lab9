@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const header = document.createElement('tr');
 
         [
+            'Фото',
             'Назва',
             'Ціна',
             'Кількість',
@@ -96,6 +97,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = document.createElement('tr');
 
             row.className = 'border-t border-line';
+
+            const imageCell = document.createElement('td');
+            imageCell.className = 'border-t border-line px-4 py-3';
+            if (item.image_url) {
+                const image = document.createElement('img');
+                image.src = item.image_url;
+                image.alt = item.name;
+                image.loading = 'lazy';
+                image.className =
+                    'h-14 w-14 rounded-lg border border-line bg-[#EBDFE7] object-cover';
+                imageCell.append(image);
+            } else {
+                imageCell.textContent = '—';
+            }
+            row.append(imageCell);
 
             const values = [
                 item.name,

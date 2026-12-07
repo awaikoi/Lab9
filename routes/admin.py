@@ -1,6 +1,6 @@
 import sqlite3
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, render_template
 
 import models
 from .auth import get_current_user
@@ -11,10 +11,8 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 @admin_bp.before_request
 def require_admin():
     user = get_current_user()
-    if user is None:
-        return redirect(url_for('auth.login', next=request.full_path))
-    if user['role'] != 'admin':
-        abort(403)
+    if user is None or user['role'] != 'admin':
+        abort(404)
 
 
 

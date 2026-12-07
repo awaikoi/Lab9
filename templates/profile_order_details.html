@@ -13,11 +13,22 @@
         <div class="divide-y divide-line">
             {% for item in items %}
             <div class="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div>
-                    <p class="font-semibold">{{ item['name'] }}</p>
-                    <p class="mt-1 text-sm text-ink/60">
-                        {{ item['quantity'] }} × {{ '%.2f'|format(item['unit_price']) }} грн
-                    </p>
+                <div class="flex min-w-0 items-center gap-3">
+                    {% if item['image_url'] %}
+                    <img src="{{ item['image_url'] }}" alt="{{ item['name'] }}"
+                         loading="lazy"
+                         class="h-16 w-16 shrink-0 rounded-xl border border-line bg-[#EBDFE7] object-cover">
+                    {% else %}
+                    <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-line bg-[#EBDFE7] text-xs text-ink/45">
+                        Немає фото
+                    </div>
+                    {% endif %}
+                    <div class="min-w-0">
+                        <p class="font-semibold">{{ item['name'] }}</p>
+                        <p class="mt-1 text-sm text-ink/60">
+                            {{ item['quantity'] }} × {{ '%.2f'|format(item['unit_price']) }} грн
+                        </p>
+                    </div>
                 </div>
                 <p class="font-semibold">
                     {{ '%.2f'|format(item['quantity'] * item['unit_price']) }} грн

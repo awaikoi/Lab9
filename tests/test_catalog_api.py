@@ -218,3 +218,28 @@ def test_get_missing_category_returns_404(client):
     response = client.get("/api/v1/categories/999999")
 
     assert response.status_code == 404
+
+
+def test_missing_html_page_uses_custom_error_page(app, guest_client):
+    response = guest_client.get("/missing-page")
+
+    assert response.status_code == 404
+    assert b"404" in response.data
+    assert "Сторінку не знайдено".encode() in response.data
+    assert b"/shop" in response.data
+
+
+def test_missing_api_page_keeps_json_error_format(guest_client):
+    response = guest_client.get("/api/v1/missing-page")
+
+    assert response.status_code == 404
+    assert response.content_type.startswith("application/json")
+    assert response.get_json()["error"]["code"] == 404
+
+
+def test_method_not_allowed_uses_custom_error_page(guest_client):
+    response = guest_client.post("/")
+
+    assert response.status_code == 405
+    assert b"405" in response.data
+    assert "Метод недоступний".encode() in response.data

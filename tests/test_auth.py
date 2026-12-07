@@ -1,4 +1,5 @@
 import re
+from io import BytesIO
 
 import models
 
@@ -195,8 +196,19 @@ def test_customer_can_view_own_order_details_only(app, guest_client, admin_clien
     register_customer(guest_client)
     product = admin_client.post(
         "/api/v1/products",
-        json={"name": "Улюблена фігурка", "price": 125, "stock": 2},
+        json={
+            "name": "Улюблена фігурка",
+            "price": 125,
+            "stock": 2,
+        },
     ).get_json()
+    uploaded = admin_client.post(
+        f"/api/v1/products/{product['id']}/image",
+        data={"image_file": (BytesIO(b"\x89PNG\r\n\x1a\nimage"), "figure.png")},
+        content_type="multipart/form-data",
+    )
+    assert uploaded.status_code == 200
+
     created = guest_client.post(
         "/api/v1/orders",
         json={
@@ -210,10 +222,17 @@ def test_customer_can_view_own_order_details_only(app, guest_client, admin_clien
     details = guest_client.get(f"/profile/orders/{order_id}")
     assert details.status_code == 200
     assert "Улюблена фігурка".encode() in details.data
+    image_url = f"/products/{product['id']}/image"
+    assert image_url.encode() in details.data
     assert b"125.00" in details.data
     assert f"/profile/orders/{order_id}".encode() in guest_client.get(
         "/profile"
     ).data
+    admin_details = admin_client.get(f"/api/v1/orders/{order_id}").get_json()
+    assert admin_details["items"][0]["image_url"] == image_url
+    image_response = guest_client.get(image_url)
+    assert image_response.status_code == 200
+    assert image_response.content_type == "image/png"
 
     other_customer = app.test_client()
     register_customer(other_customer, email="other@example.com")
@@ -245,7 +264,7 @@ def test_customer_cannot_place_order_for_a_different_email(guest_client, admin_c
 
 
 def test_admin_pages_and_api_require_admin(client, guest_client):
-    assert guest_client.get("/admin/").status_code == 302
+    assert guest_client.get("/admin/").status_code == 404
     assert guest_client.get("/api/v1/orders").status_code == 401
     assert client.get("/admin/").status_code == 200
     assert client.get("/api/v1/orders").status_code == 200
@@ -264,7 +283,7 @@ def test_api_demo_is_admin_only_and_legacy_url_redirects(client, guest_client):
     legacy = guest_client.get("/api-demo")
     assert legacy.status_code == 302
     assert legacy.headers["Location"].endswith("/admin/api-demo")
-    assert guest_client.get("/admin/api-demo").status_code == 302
+    assert guest_client.get("/admin/api-demo").status_code == 404
 
     public_home = guest_client.get("/")
     assert "API демо".encode() not in public_home.data
@@ -276,7 +295,7 @@ def test_api_demo_is_admin_only_and_legacy_url_redirects(client, guest_client):
 
 def test_customer_cannot_access_admin_panel_and_admin_profile_redirects(client, guest_client):
     register_customer(guest_client)
-    assert guest_client.get("/admin/").status_code == 403
+    assert guest_client.get("/admin/").status_code == 404
     response = client.get("/profile")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/admin/")
