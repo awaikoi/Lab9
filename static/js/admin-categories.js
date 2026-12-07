@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
             remove.textContent = 'Видалити';
 
             remove.className =
-            'shrink-0 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50';
+            'shrink-0 rounded-lg border border-[#978090] px-3 py-1.5 text-sm font-semibold text-[#261F28] transition hover:bg-[#C8B4C4]';
 
             remove.onclick = async () => {
                 if (!confirm(

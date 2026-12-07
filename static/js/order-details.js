@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         status.id = 'currentStatus';
         status.className =
-            'rounded-xl bg-[#fff7f9] px-3 py-2 text-sm font-bold sm:col-span-2';
+            'rounded-xl bg-[#EBDFE7] px-3 py-2 text-sm font-bold sm:col-span-2';
 
         information.append(status);
 
@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Сума'
         ].forEach(value => {
             const th = createText('th', value);
-            th.className = 'border-b border-line bg-[#fff7f9] px-4 py-3 text-xs font-bold uppercase tracking-wide text-ink/60';
+            th.className = 'border-b border-line bg-[#EBDFE7] px-4 py-3 text-xs font-bold uppercase tracking-wide text-ink/60';
             header.append(th);
         });
 
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         button.type = 'button';
 
         button.className =
-        'ml-3 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white';
+        'ml-3 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-[#EBDFE7]';
 
         button.onclick = async () => {
             button.disabled = true;

@@ -9,11 +9,11 @@ function showToast(message, type = 'info') {
             icon: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" fill="currentColor" stroke="none"/>'
         },
         error: {
-            iconClass: 'bg-red-100 text-red-700',
+            iconClass: 'bg-[#C8B4C4] text-[#261F28]',
             icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5h.01"/>'
         },
         info: {
-            iconClass: 'bg-[#ffd1df] text-ink',
+            iconClass: 'bg-[#978090] text-ink',
             icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>'
         }
     };
