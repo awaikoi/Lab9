@@ -142,6 +142,18 @@ def get_user_orders(user_id):
     ).fetchall()
 
 
+def get_user_order_details(user_id, order_id):
+    db = get_db()
+    order = db.execute(
+        'SELECT * FROM orders WHERE id = ? AND user_id = ?',
+        (order_id, user_id),
+    ).fetchone()
+    if order is None:
+        return None, []
+
+    return order, _get_order_items(db, order_id)
+
+
 def init_db():
     db = get_db()
     db.executescript(SCHEMA)
@@ -617,13 +629,20 @@ def get_orders():
 def get_order_details(order_id):
     db = get_db()
     order = db.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
+    return order, _get_order_items(db, order_id)
+
+
+def _get_order_items(db, order_id):
     items = db.execute(
-        'SELECT p.name, oi.quantity, oi.unit_price '
+        'SELECT p.name, oi.quantity, oi.unit_price, '
+        "CASE WHEN p.image_data IS NOT NULL AND length(p.image_data) > 0 "
+        "THEN '/products/' || p.id || '/image' "
+        "WHEN p.image IS NOT NULL AND p.image != '' THEN p.image ELSE NULL END AS image_url "
         'FROM order_items oi JOIN products p ON oi.product_id = p.id '
         'WHERE oi.order_id = ? ORDER BY oi.id',
         (order_id,),
     ).fetchall()
-    return order, items
+    return items
 
 
 def update_order_status(order_id, status):

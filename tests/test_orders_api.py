@@ -51,6 +51,7 @@ def test_soft_deleted_product_keeps_order_history_and_cannot_be_reordered(client
     assert order["items"] == [
         {
             "name": "Тестовий товар",
+            "image_url": None,
             "quantity": 2,
             "unit_price": 50.0,
         }
