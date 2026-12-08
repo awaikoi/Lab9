@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import current_app, g
 from werkzeug.security import generate_password_hash
@@ -711,6 +711,96 @@ def create_order(email, address, cart, promo_code=None, user_id=None):
 
 def get_orders():
     return get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall()
+
+
+def get_admin_analytics():
+    db = get_db()
+    today = datetime.now().date()
+
+    totals = db.execute(
+        'SELECT COUNT(*) AS order_count, '
+        'COALESCE(SUM(total_price), 0) AS revenue, '
+        'COALESCE(AVG(total_price), 0) AS average '
+        'FROM orders WHERE status != ?',
+        (CANCELLED_STATUS,),
+    ).fetchone()
+
+    sold = db.execute(
+        'SELECT COALESCE(SUM(oi.quantity), 0) AS sold_items '
+        'FROM order_items oi JOIN orders o ON o.id = oi.order_id '
+        'WHERE o.status != ?',
+        (CANCELLED_STATUS,),
+    ).fetchone()
+
+    feedback_count = db.execute(
+        'SELECT COUNT(*) AS count FROM feedback'
+    ).fetchone()['count']
+
+    popular = db.execute(
+        'SELECT p.id, p.name, SUM(oi.quantity) AS quantity, '
+        'SUM(oi.quantity * oi.unit_price) AS revenue '
+        'FROM order_items oi '
+        'JOIN products p ON p.id = oi.product_id '
+        'JOIN orders o ON o.id = oi.order_id '
+        'WHERE o.status != ? '
+        'GROUP BY p.id, p.name '
+        'ORDER BY quantity DESC, revenue DESC '
+        'LIMIT 5',
+        (CANCELLED_STATUS,),
+    ).fetchall()
+
+    period_sales = {}
+    for period, days in [('day', 1), ('week', 7), ('month', 30)]:
+        start = (today - timedelta(days=days - 1)).strftime('%Y-%m-%d')
+        row = db.execute(
+            'SELECT COALESCE(SUM(total_price), 0) AS revenue, '
+            'COUNT(*) AS order_count '
+            'FROM orders WHERE status != ? AND substr(date, 1, 10) >= ?',
+            (CANCELLED_STATUS, start),
+        ).fetchone()
+        period_sales[period] = {
+            'revenue': round(float(row['revenue']), 2),
+            'order_count': row['order_count'],
+        }
+
+    revenue_by_day = {}
+    chart_rows = db.execute(
+        'SELECT substr(date, 1, 10) AS sale_date, '
+        'SUM(total_price) AS revenue '
+        'FROM orders WHERE status != ? '
+        'AND substr(date, 1, 10) >= ? '
+        'GROUP BY substr(date, 1, 10) '
+        'ORDER BY sale_date',
+        (CANCELLED_STATUS, (today - timedelta(days=29)).strftime('%Y-%m-%d')),
+    ).fetchall()
+    revenue_by_day.update({
+        row['sale_date']: round(float(row['revenue']), 2)
+        for row in chart_rows
+    })
+
+    chart = []
+    for offset in range(29, -1, -1):
+        date = (today - timedelta(days=offset)).strftime('%Y-%m-%d')
+        chart.append({'date': date, 'revenue': revenue_by_day.get(date, 0)})
+
+    return {
+        'order_count': totals['order_count'],
+        'feedback_count': feedback_count,
+        'revenue': round(float(totals['revenue']), 2),
+        'average_order': round(float(totals['average']), 2),
+        'sold_items': sold['sold_items'],
+        'period_sales': period_sales,
+        'popular_products': [
+            {
+                'id': row['id'],
+                'name': row['name'],
+                'quantity': row['quantity'],
+                'revenue': round(float(row['revenue']), 2),
+            }
+            for row in popular
+        ],
+        'revenue_chart': chart,
+    }
 
 
 def get_order_details(order_id):

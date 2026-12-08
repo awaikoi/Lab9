@@ -30,12 +30,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return badge;
     }
 
-    function updateStatistics(orderCount, feedbackCount) {
+    function formatMoney(value) {
+        return `${Number(value || 0).toLocaleString('uk-UA', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })} грн`;
+    }
+
+    function updateStatistics(data) {
         statistics.replaceChildren();
 
         [
-            ['Замовлень', orderCount],
-            ['Відгуків', feedbackCount]
+            ['Замовлень', data.order_count],
+            ['Відгуків', data.feedback_count],
+            ['Виручка', formatMoney(data.revenue)],
+            ['Середній чек', formatMoney(data.average_order)],
+            ['Продано товарів', data.sold_items],
+            ['За день', formatMoney(data.period_sales.day.revenue)],
+            ['За тиждень', formatMoney(data.period_sales.week.revenue)],
+            ['За місяць', formatMoney(data.period_sales.month.revenue)]
         ].forEach(([label, count]) => {
             const card = document.createElement('div');
 
@@ -53,6 +66,98 @@ document.addEventListener('DOMContentLoaded', () => {
             card.append(title, value);
             statistics.append(card);
         });
+
+        renderPopularProducts(data.popular_products);
+        renderRevenueChart(data.revenue_chart);
+    }
+
+    function renderPopularProducts(products) {
+        const container = document.getElementById('popularProducts');
+        container.replaceChildren();
+
+        if (!products.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Продажів ще немає.';
+            empty.className = 'rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink/55';
+            container.append(empty);
+            return;
+        }
+
+        products.forEach((product, index) => {
+            const row = document.createElement('div');
+            row.className =
+                'flex items-center gap-3 rounded-xl border border-line/70 bg-[#EBDFE7]/30 px-3 py-3';
+            const rank = document.createElement('span');
+            rank.textContent = index + 1;
+            rank.className =
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-[#EBDFE7]';
+            const details = document.createElement('div');
+            details.className = 'min-w-0 flex-1';
+            const name = document.createElement('p');
+            name.textContent = product.name;
+            name.className = 'truncate font-semibold';
+            const meta = document.createElement('p');
+            meta.textContent = `${product.quantity} шт. · ${formatMoney(product.revenue)}`;
+            meta.className = 'mt-1 text-xs text-ink/55';
+            details.append(name, meta);
+            row.append(rank, details);
+            container.append(row);
+        });
+    }
+
+    function renderRevenueChart(chart) {
+        const container = document.getElementById('revenueChart');
+        const chartTotal = document.getElementById('chartTotal');
+        container.replaceChildren();
+
+        const total = chart.reduce((sum, point) => sum + Number(point.revenue), 0);
+        chartTotal.textContent = `Разом ${formatMoney(total)}`;
+
+        if (!chart.some(point => Number(point.revenue) > 0)) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Немає продажів за цей період.';
+            empty.className = 'flex h-full items-center justify-center text-sm text-ink/55';
+            container.append(empty);
+            return;
+        }
+
+        const width = 720;
+        const height = 220;
+        const padding = {top: 12, right: 12, bottom: 30, left: 12};
+        const values = chart.map(point => Number(point.revenue));
+        const max = Math.max(...values, 1);
+        const plotWidth = width - padding.left - padding.right;
+        const plotHeight = height - padding.top - padding.bottom;
+        const step = plotWidth / Math.max(values.length - 1, 1);
+        const points = values.map((value, index) => {
+            const x = padding.left + index * step;
+            const y = padding.top + plotHeight - (value / max) * plotHeight;
+            return [x, y];
+        });
+
+        const areaPoints = [
+            `${padding.left},${padding.top + plotHeight}`,
+            ...points.map(point => point.join(',')),
+            `${padding.left + plotWidth},${padding.top + plotHeight}`
+        ].join(' ');
+        const linePoints = points.map(point => point.join(',')).join(' ');
+
+        container.innerHTML = `
+            <svg viewBox="0 0 ${width} ${height}" class="h-full w-full" role="img" aria-label="Графік виручки">
+                <g stroke="currentColor" opacity=".12">
+                    ${[0, 1, 2, 3].map(index =>
+                        `<line x1="${padding.left}" x2="${width - padding.right}" y1="${padding.top + plotHeight * index / 3}" y2="${padding.top + plotHeight * index / 3}" />`
+                    ).join('')}
+                </g>
+                <polygon points="${areaPoints}" fill="#C8B4C4" opacity=".55"></polygon>
+                <polyline points="${linePoints}" fill="none" stroke="#5C4B57" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                ${points.map(([x, y], index) =>
+                    index % 6 === 0 || index === points.length - 1
+                        ? `<circle cx="${x}" cy="${y}" r="5" fill="#5C4B57"></circle>`
+                        : ''
+                ).join('')}
+            </svg>
+        `;
     }
 
     async function loadOrders() {
@@ -334,20 +439,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function refreshStatistics() {
-        const results = await Promise.allSettled([
-            apiFetch('/api/v1/orders'),
-                                                 apiFetch('/api/v1/feedback')
-        ]);
-
-        updateStatistics(
-            results[0].status === 'fulfilled'
-            ? results[0].value.length
-            : '—',
-
-            results[1].status === 'fulfilled'
-            ? results[1].value.length
-            : '—'
-        );
+        try {
+            const analytics = await apiFetch('/api/v1/admin/analytics');
+            updateStatistics(analytics);
+        } catch (error) {
+            renderError(statistics, error, refreshStatistics);
+        }
     }
 
     function renderError(container, error, retry) {
