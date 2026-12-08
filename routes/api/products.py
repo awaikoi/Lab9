@@ -1,6 +1,7 @@
 import sqlite3
+from io import BytesIO
 
-from flask import jsonify, url_for
+from flask import jsonify, send_file, url_for
 
 import models
 from . import api_v1
@@ -353,3 +354,89 @@ def upload_product_image(product_id):
     return jsonify(
         product_to_dict(models.get_product(product_id, include_inactive=True))
     ), 200
+
+
+@api_v1.route(
+    '/products/<int:product_id>/media',
+    methods=['GET']
+)
+def list_product_media(product_id):
+    if models.get_product(product_id) is None:
+        raise ApiError('Товар не знайдено', 404)
+    return jsonify([
+        {
+            'id': row['id'],
+            'product_id': row['product_id'],
+            'is_primary': bool(row['is_primary']),
+            'position': row['position'],
+            'url': f"/api/v1/product-media/{row['id']}",
+            'created_at': row['created_at'],
+        }
+        for row in models.get_product_media(product_id)
+    ]), 200
+
+
+@api_v1.route(
+    '/products/<int:product_id>/media',
+    methods=['POST']
+)
+@admin_required
+def upload_product_media(product_id):
+    product = _get_or_404(product_id)
+    uploaded = request.files.get('image_file')
+    data, mimetype = read_uploaded_image(uploaded)
+    media_id = models.add_product_media(product_id, data, mimetype)
+    media = models.get_product_media_item(media_id)
+    return jsonify({
+        'id': media['id'],
+        'product_id': product_id,
+        'is_primary': bool(media['is_primary']),
+        'position': media['position'],
+        'url': f"/api/v1/product-media/{media['id']}",
+        'created_at': media['created_at'],
+    }), 201
+
+
+@api_v1.route(
+    '/product-media/<int:media_id>',
+    methods=['GET']
+)
+def get_product_media(media_id):
+    media = models.get_product_media_item(media_id)
+    if media is None:
+        raise ApiError('Зображення не знайдено', 404)
+    return send_file(
+        BytesIO(media['data']),
+        mimetype=media['mimetype'],
+        max_age=3600,
+    )
+
+
+@api_v1.route(
+    '/product-media/<int:media_id>/primary',
+    methods=['PATCH']
+)
+@admin_required
+def set_primary_product_media(media_id):
+    media = models.set_primary_product_media(media_id)
+    if media is None:
+        raise ApiError('Зображення не знайдено', 404)
+    return jsonify({
+        'id': media['id'],
+        'product_id': media['product_id'],
+        'is_primary': True,
+        'position': media['position'],
+        'url': f"/api/v1/product-media/{media['id']}",
+    }), 200
+
+
+@api_v1.route(
+    '/product-media/<int:media_id>',
+    methods=['DELETE']
+)
+@admin_required
+def delete_product_media(media_id):
+    media = models.delete_product_media(media_id)
+    if media is None:
+        raise ApiError('Зображення не знайдено', 404)
+    return '', 204

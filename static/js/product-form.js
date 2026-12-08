@@ -12,6 +12,79 @@ document.addEventListener('DOMContentLoaded', () => {
     const errors = document.getElementById('formErrors');
     let existingImageUrl = '';
     let previewObjectUrl = '';
+    const mediaGallery = document.getElementById('productMediaGallery');
+
+    async function loadMediaGallery() {
+        if (!mediaGallery || !id) return;
+        const media = await apiFetch(`/api/v1/products/${id}/media`);
+        mediaGallery.replaceChildren();
+
+        if (!media.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Фото у галереї ще немає.';
+            empty.className =
+                'col-span-full rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink/55';
+            mediaGallery.append(empty);
+            return;
+        }
+
+        media.forEach(item => {
+            const card = document.createElement('article');
+            card.className =
+                'overflow-hidden rounded-xl border border-line bg-surface p-2';
+
+            const image = document.createElement('img');
+            image.src = item.url;
+            image.alt = 'Фото товару';
+            image.loading = 'lazy';
+            image.className =
+                'aspect-[4/3] w-full rounded-lg bg-[#EBDFE7] object-cover';
+
+            const badge = document.createElement('p');
+            badge.textContent = item.is_primary ? 'Головне фото' : '';
+            badge.className =
+                'mt-2 min-h-5 text-center text-xs font-bold text-accent';
+
+            const actions = document.createElement('div');
+            actions.className = 'mt-2 flex gap-2';
+
+            if (!item.is_primary) {
+                const primary = document.createElement('button');
+                primary.type = 'button';
+                primary.textContent = 'Головним';
+                primary.className =
+                    'flex-1 rounded-lg border border-accent/30 px-2 py-2 text-xs font-bold text-accent';
+                primary.onclick = async () => {
+                    await apiFetch(
+                        `/api/v1/product-media/${item.id}/primary`,
+                        {method: 'PATCH'}
+                    );
+                    await loadMediaGallery();
+                    showToast('Головне фото оновлено', 'success');
+                };
+                actions.append(primary);
+            }
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Видалити';
+            remove.className =
+                'flex-1 rounded-lg border border-[#978090] px-2 py-2 text-xs font-bold text-[#261F28]';
+            remove.onclick = async () => {
+                if (!confirm('Видалити фото з галереї?')) return;
+                await apiFetch(
+                    `/api/v1/product-media/${item.id}`,
+                    {method: 'DELETE'}
+                );
+                await loadMediaGallery();
+                showToast('Фото видалено', 'success');
+            };
+            actions.append(remove);
+
+            card.append(image, badge, actions);
+            mediaGallery.append(card);
+        });
+    }
 
     function showPreview(source) {
         if (previewObjectUrl) {
@@ -101,6 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         category.value = product.category_id || '';
 
         updatePreview();
+        await loadMediaGallery();
     }
 
     imageInput.addEventListener('input', updatePreview);
@@ -122,6 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const image = fields.image.value.trim();
         const file = fields.image_file.files[0];
+        const mediaFiles = Array.from(fields.image_file.files);
 
         if (!name || name.length > 100) {
             errors.textContent = 'Назва має містити до 100 символів.';
@@ -148,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (file) {
+        if (mediaFiles.length) {
             const allowed = [
                 'image/jpeg',
                 'image/png',
@@ -156,8 +231,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 'image/webp'
             ];
 
-            if (!allowed.includes(file.type) ||
-                file.size > 5 * 1024 * 1024) {
+            const invalidFile = mediaFiles.find(
+                item => !allowed.includes(item.type) ||
+                    item.size > 5 * 1024 * 1024
+            );
+            if (invalidFile) {
                 errors.textContent =
                     'Дозволені JPG, PNG, GIF, WEBP до 5 МБ.';
 
@@ -191,26 +269,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             );
 
-            if (file) {
-                const formData = new FormData();
-
-                formData.append('image_file', file);
-
-                try {
+            if (mediaFiles.length) {
+                for (const mediaFile of mediaFiles) {
+                    const formData = new FormData();
+                    formData.append('image_file', mediaFile);
                     await apiFetch(
-                        `/api/v1/products/${product.id}/image`,
+                        `/api/v1/products/${product.id}/media`,
                         {
                             method: 'POST',
                             body: formData
                         }
                     );
-                } catch (error) {
-                    showToast(
-                        `Товар збережено, але зображення не завантажено: ${error.message}`,
-                        'error'
-                    );
-
-                    return;
                 }
             }
 

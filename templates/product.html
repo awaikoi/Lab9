@@ -7,14 +7,21 @@
 </a>
 
 <article class="grid gap-6 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-6 lg:grid-cols-2 lg:gap-10">
-    <div class="flex min-h-72 items-center justify-center overflow-hidden rounded-xl bg-[#C8B4C4] sm:min-h-[480px]">
+    <div class="flex min-h-72 flex-col gap-3 overflow-hidden rounded-xl bg-[#C8B4C4] p-3 sm:min-h-[480px]">
+        <div class="flex min-h-64 flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#EBDFE7]/30 sm:min-h-[420px]">
         {% if image_url %}
         <img src="{{ image_url }}"
              alt="{{ product['name'] }}"
+             id="productPrimaryImage"
              class="h-full max-h-[640px] w-full object-contain">
         {% else %}
         <p class="px-6 text-center text-sm text-ink/50">Зображення товару відсутнє</p>
         {% endif %}
+        </div>
+        <div id="productMediaGallery"
+             class="flex gap-2 overflow-x-auto pb-1"
+             aria-label="Галерея фото товару">
+        </div>
     </div>
 
     <div class="flex flex-col py-2 lg:py-5">

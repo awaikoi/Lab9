@@ -80,9 +80,10 @@
         <input id="product-image-file"
                name="image_file"
                type="file"
+               multiple
                accept="image/jpeg,image/png,image/gif,image/webp"
                class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:font-semibold file:text-[#EBDFE7]">
-        <p class="mt-1.5 text-xs text-ink/55">JPG, PNG, GIF або WEBP до 5 МБ. Якщо вибрані обидва варіанти, файл матиме пріоритет.</p>
+        <p class="mt-1.5 text-xs text-ink/55">JPG, PNG, GIF або WEBP до 5 МБ кожне. Основне фото можна вибрати нижче у галереї.</p>
 
         <div class="mt-3 aspect-[4/3] w-full max-w-sm overflow-hidden rounded-xl border border-line bg-[#EBDFE7]">
             <div id="imagePreviewPlaceholder" class="flex h-full items-center justify-center px-6 text-center text-sm text-ink/45">
@@ -94,6 +95,15 @@
                  alt="Попередній перегляд зображення товару">
         </div>
     </div>
+
+    {% if not is_new %}
+    <div class="sm:col-span-2">
+        <h2 class="mb-3 text-lg font-bold">Галерея товару</h2>
+        <div id="productMediaGallery"
+             class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        </div>
+    </div>
+    {% endif %}
 
     <div id="formErrors" class="text-sm text-[#261F28] sm:col-span-2"></div>
 

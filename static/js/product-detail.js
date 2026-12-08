@@ -76,6 +76,55 @@ document.addEventListener('DOMContentLoaded', () => {
     const reviewHint = document.getElementById('reviewFormHint');
     const reviewError = document.getElementById('reviewError');
     const starsContainer = document.getElementById('reviewStars');
+    const productPrimaryImage = document.getElementById('productPrimaryImage');
+    const productMediaGallery = document.getElementById('productMediaGallery');
+
+    async function loadProductMedia() {
+        if (!productMediaGallery) return;
+        try {
+            const media = await apiFetch(
+                `/api/v1/products/${productId}/media`
+            );
+            productMediaGallery.replaceChildren();
+
+            if (!media.length) return;
+
+            media.forEach(item => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('aria-label', 'Показати фото товару');
+                button.className =
+                    'h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-[#EBDFE7] p-1';
+
+                const image = document.createElement('img');
+                image.src = item.url;
+                image.alt = '';
+                image.loading = 'lazy';
+                image.className =
+                    'h-full w-full rounded-md object-cover';
+
+                button.append(image);
+                button.addEventListener('click', () => {
+                    if (productPrimaryImage) {
+                        productPrimaryImage.src = item.url;
+                    }
+                    productMediaGallery.querySelectorAll('button').forEach(node => {
+                        node.classList.remove('ring-2', 'ring-accent');
+                    });
+                    button.classList.add('ring-2', 'ring-accent');
+                });
+
+                if (item.is_primary) {
+                    button.classList.add('ring-2', 'ring-accent');
+                }
+                productMediaGallery.append(button);
+            });
+        } catch (error) {
+            if (error.status !== 404) {
+                showToast(error.message, 'error');
+            }
+        }
+    }
 
     let selectedRating = 5;
 
@@ -177,4 +226,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadReviews();
+    loadProductMedia();
 });
