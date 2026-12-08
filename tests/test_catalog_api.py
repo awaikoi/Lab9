@@ -243,3 +243,14 @@ def test_method_not_allowed_uses_custom_error_page(guest_client):
     assert response.status_code == 405
     assert b"405" in response.data
     assert "Метод недоступний".encode() in response.data
+
+
+def test_feedback_is_in_footer_not_top_navigation(guest_client):
+    response = guest_client.get("/")
+
+    assert b'href="/feedback"' in response.data
+    assert b'border-accent/20' not in response.data
+    assert b'id="menu"' in response.data
+    menu_start = response.data.index(b'id="menu"')
+    menu_end = response.data.index(b'</ul>', menu_start)
+    assert b'href="/feedback"' not in response.data[menu_start:menu_end]

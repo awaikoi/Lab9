@@ -166,7 +166,6 @@
     ('shop.shop', 'Магазин'),
     ('shop.cart', 'Кошик'),
     ('about', 'Про нас'),
-    ('feedback.feedback', "Зворотний зв'язок"),
 ] %}
 
 <body class="flex min-h-screen flex-col bg-base font-sans text-ink antialiased">
@@ -252,9 +251,12 @@
     </main>
 
     <footer class="mt-2 border-t border-line/80 bg-surface">
-        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-sm text-ink/55 sm:flex-row">
+        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-6 text-sm text-ink/55 sm:flex-row">
             <p>&copy; {{ current_year }} Магазин. Усі права захищені.</p>
-            <p>Зроблено з турботою про кожну покупку</p>
+            <a href="{{ url_for('feedback.feedback') }}"
+               class="font-semibold text-accent transition hover:text-ink hover:underline">
+                Зворотний зв'язок
+            </a>
         </div>
     </footer>
 
