@@ -88,6 +88,35 @@
     </div>
 </article>
 
+<div id="productLightbox"
+     hidden
+     role="dialog"
+     aria-modal="true"
+     aria-label="Повноекранний перегляд фото товару"
+     class="fixed inset-0 z-[300] flex items-center justify-center bg-[#261F28]/85 p-3 backdrop-blur-sm sm:p-8">
+    <button id="productLightboxClose"
+            type="button"
+            aria-label="Закрити"
+            class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-[#261F28]/60 text-2xl text-white transition hover:bg-[#261F28]/90">
+        ×
+    </button>
+    <button id="productLightboxPrev"
+            type="button"
+            aria-label="Попереднє фото"
+            class="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#261F28]/60 text-xl text-white transition hover:bg-[#261F28]/90 sm:left-6">
+        ←
+    </button>
+    <button id="productLightboxNext"
+            type="button"
+            aria-label="Наступне фото"
+            class="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#261F28]/60 text-xl text-white transition hover:bg-[#261F28]/90 sm:right-6">
+        →
+    </button>
+    <img id="productLightboxImage"
+         alt="{{ product['name'] }}"
+         class="product-lightbox-image max-h-[86vh] w-full max-w-5xl object-contain">
+</div>
+
 <section class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
     <div class="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
         <div class="mb-5 flex flex-wrap items-end justify-between gap-3">

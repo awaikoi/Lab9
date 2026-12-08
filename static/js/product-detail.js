@@ -80,8 +80,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const productMediaGallery = document.getElementById('productMediaGallery');
     const productMediaPrev = document.getElementById('productMediaPrev');
     const productMediaNext = document.getElementById('productMediaNext');
+    const productLightbox = document.getElementById('productLightbox');
+    const productLightboxImage = document.getElementById('productLightboxImage');
+    const productLightboxClose = document.getElementById('productLightboxClose');
+    const productLightboxPrev = document.getElementById('productLightboxPrev');
+    const productLightboxNext = document.getElementById('productLightboxNext');
     let productMediaItems = [];
     let productMediaIndex = 0;
+
+    function openProductLightbox() {
+        if (!productMediaItems.length || !productLightbox) return;
+        productLightboxImage.src = productMediaItems[productMediaIndex].url;
+        productLightbox.hidden = false;
+        document.body.classList.add('overflow-hidden');
+        productLightboxClose?.focus();
+    }
+
+    function closeProductLightbox() {
+        if (!productLightbox) return;
+        productLightbox.hidden = true;
+        document.body.classList.remove('overflow-hidden');
+    }
 
     function showProductMedia(index) {
         if (!productMediaItems.length) return;
@@ -90,7 +109,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = productMediaItems[productMediaIndex];
 
         if (productPrimaryImage) {
-            productPrimaryImage.src = item.url;
+            productPrimaryImage.classList.remove('product-image-visible');
+            productPrimaryImage.classList.add('product-image-changing');
+            window.setTimeout(() => {
+                productPrimaryImage.src = item.url;
+                productPrimaryImage.onload = () => {
+                    productPrimaryImage.classList.remove('product-image-changing');
+                    productPrimaryImage.classList.add('product-image-visible');
+                };
+            }, 120);
+        }
+
+        if (!productLightbox?.hidden) {
+            productLightboxImage.src = item.url;
         }
 
         productMediaGallery.querySelectorAll('button').forEach((node, nodeIndex) => {
@@ -159,6 +190,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     showProductMedia(productMediaIndex + 1);
                 };
             }
+
+            if (productPrimaryImage) {
+                productPrimaryImage.style.cursor = 'zoom-in';
+                productPrimaryImage.onclick = openProductLightbox;
+            }
+
+            productLightboxClose?.addEventListener('click', closeProductLightbox);
+            productLightboxPrev?.addEventListener('click', () => {
+                showProductMedia(productMediaIndex - 1);
+            });
+            productLightboxNext?.addEventListener('click', () => {
+                showProductMedia(productMediaIndex + 1);
+            });
+            productLightbox?.addEventListener('click', event => {
+                if (event.target === productLightbox) closeProductLightbox();
+            });
         } catch (error) {
             if (error.status !== 404) {
                 showToast(error.message, 'error');
@@ -271,7 +318,9 @@ document.addEventListener('DOMContentLoaded', () => {
             event.target instanceof HTMLTextAreaElement ||
             event.target instanceof HTMLSelectElement) return;
         if (!productMediaItems.length) return;
-        if (event.key === 'ArrowLeft') {
+        if (event.key === 'Escape' && !productLightbox?.hidden) {
+            closeProductLightbox();
+        } else if (event.key === 'ArrowLeft') {
             showProductMedia(productMediaIndex - 1);
         } else if (event.key === 'ArrowRight') {
             showProductMedia(productMediaIndex + 1);
