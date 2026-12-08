@@ -34,6 +34,41 @@ document.addEventListener('DOMContentLoaded', () => {
         updateFavoriteButton();
     }
 
+    const compareButton = document.getElementById('compareToggle');
+    if (compareButton) {
+        const productId = Number(compareButton.dataset.productId);
+        const productName = compareButton.dataset.productName;
+        const label = compareButton.querySelector('[data-compare-label]');
+
+        function updateCompareButton() {
+            const selected = Compare.has(productId);
+            label.textContent = selected
+                ? 'У порівнянні'
+                : 'Порівняти';
+            compareButton.setAttribute('aria-pressed', String(selected));
+        }
+
+        compareButton.addEventListener('click', () => {
+            const selected = Compare.toggle(productId);
+            if (selected === null) {
+                showToast(
+                    `Можна порівнювати не більше ${Compare.maxItems} товарів`,
+                    'error'
+                );
+                return;
+            }
+            updateCompareButton();
+            showToast(
+                selected
+                    ? `«${productName}» додано до порівняння`
+                    : `«${productName}» прибрано з порівняння`,
+                selected ? 'success' : 'info'
+            );
+        });
+
+        updateCompareButton();
+    }
+
     const productId = Number(document.getElementById('addToCart')?.dataset.productId);
     const reviewsContainer = document.getElementById('productReviews');
     const ratingSummary = document.getElementById('reviewRatingSummary');

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Порівняння товарів{% endblock %}
+{% block content %}
+<header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">До 4 товарів</p>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Порівняння</h1>
+    </div>
+    <button id="clearCompare"
+            type="button"
+            hidden
+            class="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-ink/70 transition hover:border-accent/30 hover:text-accent">
+        Очистити список
+    </button>
+</header>
+
+<div id="compareEmpty"
+     class="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+    <p class="text-2xl" aria-hidden="true">⇄</p>
+    <p class="mt-2 font-bold">Немає товарів для порівняння</p>
+    <p class="mt-1 text-sm text-ink/60">Додайте до 4 товарів із каталогу.</p>
+    <a href="{{ url_for('shop.shop') }}"
+       class="mt-5 inline-flex rounded-xl bg-accent px-5 py-3 text-sm font-bold text-[#EBDFE7]">
+        До каталогу
+    </a>
+</div>
+
+<div id="compareTableWrap"
+     hidden
+     class="overflow-x-auto rounded-2xl border border-line bg-surface shadow-[var(--shadow-sm)]">
+    <table id="compareTable" class="w-full min-w-[720px] text-left text-sm"></table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/compare-page.js') }}"></script>
+{% endblock %}

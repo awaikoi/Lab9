@@ -121,6 +121,39 @@ document.addEventListener('DOMContentLoaded', () => {
         updateFavoriteButton();
         card.append(favoriteButton);
 
+        const compareButton = document.createElement('button');
+        compareButton.type = 'button';
+        compareButton.className =
+            'mt-1 w-full rounded-xl border border-accent/30 px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/5';
+
+        function updateCompareButton() {
+            const selected = Compare.has(product.id);
+            compareButton.textContent = selected
+                ? 'Прибрати з порівняння'
+                : 'Додати до порівняння';
+            compareButton.setAttribute('aria-pressed', String(selected));
+        }
+
+        compareButton.addEventListener('click', () => {
+            const selected = Compare.toggle(product.id);
+            if (selected === null) {
+                showToast(
+                    `Можна порівнювати не більше ${Compare.maxItems} товарів`,
+                    'error'
+                );
+                return;
+            }
+            updateCompareButton();
+            showToast(
+                selected
+                    ? `«${product.name}» додано до порівняння`
+                    : `«${product.name}» прибрано з порівняння`,
+                selected ? 'success' : 'info'
+            );
+        });
+
+        updateCompareButton();
+
         const discountWrap = document.createElement('div');
         discountWrap.className = 'mt-3 flex min-h-7 items-center px-1';
 
@@ -186,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
         detailButton.className =
             'mt-1 block w-full rounded-xl border border-accent/30 px-4 py-3 text-center text-sm font-bold text-accent transition hover:bg-accent/5';
 
-        card.append(price, detailButton, button);
+        card.append(price, detailButton, compareButton, button);
 
         return card;
     }

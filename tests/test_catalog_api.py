@@ -263,3 +263,12 @@ def test_favorites_page_and_navigation_are_available(guest_client):
     assert "Обране".encode() in response.data
     assert b"favorites-page.js" in response.data
     assert b'href="/favorites"' in guest_client.get("/").data
+
+
+def test_compare_page_and_navigation_are_available(guest_client):
+    response = guest_client.get("/compare")
+
+    assert response.status_code == 200
+    assert "Порівняння".encode() in response.data
+    assert b"compare-page.js" in response.data
+    assert b'href="/compare"' in guest_client.get("/").data
