@@ -374,6 +374,24 @@ def get_product(product_id, include_inactive=False):
     return get_db().execute(query, (product_id,)).fetchone()
 
 
+def get_product_suggestions(query, limit=7):
+    query = query.strip()
+    if not query:
+        return []
+    needle = query.casefold()
+    rows = get_db().execute(
+        'SELECT p.id, p.name, p.price, p.discount_percent, p.image, p.image_data '
+        'FROM products p '
+        'WHERE p.is_active = 1 '
+        'ORDER BY p.name COLLATE NOCASE ASC',
+    ).fetchall()
+    matches = [
+        row for row in rows
+        if needle in row['name'].casefold()
+    ]
+    return matches[:limit]
+
+
 def get_similar_products(product_id, limit=4):
     product = get_product(product_id)
     if product is None:

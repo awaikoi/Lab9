@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let perPage = 12;
     let requestNumber = 0;
     let searchTimer;
+    let suggestionTimer;
+    let suggestionIndex = -1;
 
     function restoreFiltersFromUrl() {
         const params = new URLSearchParams(window.location.search);
@@ -51,6 +53,90 @@ document.addEventListener('DOMContentLoaded', () => {
                 )
             );
         });
+    }
+
+    const searchSuggestions = document.getElementById('searchSuggestions');
+    const searchInput = form.elements.q;
+
+    function hideSuggestions() {
+        searchSuggestions.hidden = true;
+        searchInput.setAttribute('aria-expanded', 'false');
+        suggestionIndex = -1;
+        searchInput.closest('#searchField')?.classList.remove('is-open');
+    }
+
+    function selectSuggestion(index) {
+        const items = Array.from(
+            searchSuggestions.querySelectorAll('[role="option"]')
+        );
+        if (!items.length) return;
+        suggestionIndex = Math.max(
+            0,
+            Math.min(index, items.length - 1)
+        );
+        items.forEach((item, itemIndex) => {
+            item.classList.toggle('bg-base', itemIndex === suggestionIndex);
+            item.setAttribute('aria-selected', String(itemIndex === suggestionIndex));
+        });
+        items[suggestionIndex].scrollIntoView({block: 'nearest'});
+    }
+
+    async function loadSuggestions() {
+        const query = searchInput.value.trim();
+        if (query.length < 2) {
+            hideSuggestions();
+            return;
+        }
+
+        try {
+            const suggestions = await apiFetch(
+                `/api/v1/products/suggestions?q=${encodeURIComponent(query)}`
+            );
+            searchSuggestions.replaceChildren();
+            suggestionIndex = -1;
+
+            if (!suggestions.length) {
+                hideSuggestions();
+                return;
+            }
+
+            suggestions.forEach(product => {
+                const link = document.createElement('a');
+                link.href = `/product/${product.id}`;
+                link.setAttribute('role', 'option');
+                link.setAttribute('aria-selected', 'false');
+                link.className =
+                    'flex items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-base';
+
+                if (product.image_url) {
+                    const image = document.createElement('img');
+                    image.src = product.image_url;
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    image.className =
+                        'h-11 w-11 shrink-0 rounded-lg border border-line object-cover';
+                    link.append(image);
+                }
+
+                const text = document.createElement('span');
+                text.className = 'min-w-0 flex-1';
+                const name = document.createElement('span');
+                name.textContent = product.name;
+                name.className = 'block truncate text-sm font-semibold';
+                const price = document.createElement('span');
+                price.textContent = `${product.final_price} грн`;
+                price.className = 'mt-0.5 block text-xs text-ink/55';
+                text.append(name, price);
+                link.append(text);
+                searchSuggestions.append(link);
+            });
+
+            searchSuggestions.hidden = false;
+            searchInput.setAttribute('aria-expanded', 'true');
+            searchInput.closest('#searchField')?.classList.add('is-open');
+        } catch {
+            hideSuggestions();
+        }
     }
 
     function createProductCard(product) {
@@ -374,13 +460,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (event.target.name === 'q') {
             clearTimeout(searchTimer);
+            clearTimeout(suggestionTimer);
 
             searchTimer = setTimeout(
                 loadProducts,
                 400
             );
+            suggestionTimer = setTimeout(
+                loadSuggestions,
+                180
+            );
         } else {
             loadProducts();
+        }
+    });
+
+    searchInput.addEventListener('keydown', event => {
+        const options = Array.from(
+            searchSuggestions.querySelectorAll('[role="option"]')
+        );
+        if (event.key === 'ArrowDown' && options.length) {
+            event.preventDefault();
+            selectSuggestion(
+                suggestionIndex < options.length - 1
+                    ? suggestionIndex + 1
+                    : 0
+            );
+        } else if (event.key === 'ArrowUp' && options.length) {
+            event.preventDefault();
+            selectSuggestion(
+                suggestionIndex > 0
+                    ? suggestionIndex - 1
+                    : options.length - 1
+            );
+        } else if (event.key === 'Enter' && suggestionIndex >= 0) {
+            event.preventDefault();
+            options[suggestionIndex].click();
+        } else if (event.key === 'Escape') {
+            hideSuggestions();
+        }
+    });
+
+    document.addEventListener('pointerdown', event => {
+        if (!searchSuggestions.contains(event.target) &&
+            !searchInput.contains(event.target)) {
+            hideSuggestions();
         }
     });
 

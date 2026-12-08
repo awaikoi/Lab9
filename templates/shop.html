@@ -12,11 +12,20 @@
       class="mb-6 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)]">
     <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
 
-        <label class="relative md:col-span-3">
+        <label id="searchField" class="relative md:col-span-3">
             <span class="sr-only">Пошук товару</span>
             <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
             <input name="q" placeholder="Пошук товару"
+                   autocomplete="off"
+                   aria-autocomplete="list"
+                   aria-controls="searchSuggestions"
+                   aria-expanded="false"
                    class="w-full rounded-xl border border-line bg-[#EBDFE7] py-2.5 pl-9 pr-3 text-sm">
+            <div id="searchSuggestions"
+                 hidden
+                 role="listbox"
+                 class="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-[80] overflow-hidden rounded-xl border border-line bg-surface p-1.5 shadow-[var(--shadow-md)]">
+            </div>
         </label>
 
         <select name="category" class="rounded-xl border border-line bg-[#EBDFE7] px-3 py-2.5 text-sm md:col-span-2">

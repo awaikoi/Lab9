@@ -441,6 +441,22 @@ form.rounded-2xl:focus-within {
     display: none;
 }
 
+#filterForm {
+    position: relative;
+    z-index: 80;
+}
+
+#searchField {
+    position: relative;
+    z-index: 120;
+}
+
+#searchSuggestions {
+    z-index: 150;
+    max-height: min(21rem, 55vh);
+    overflow-y: auto;
+}
+
 @media (max-width: 1023px) {
     body > header { padding-inline: .5rem; }
 

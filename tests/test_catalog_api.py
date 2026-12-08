@@ -10,6 +10,30 @@ def test_get_products_returns_200(client):
     assert isinstance(response.get_json(), list)
 
 
+def test_product_suggestions_require_two_chars_and_only_active_products(client):
+    client.post(
+        "/api/v1/products",
+        json={"name": "Аніме фігурка Наруто", "price": 700},
+    )
+    archived = client.post(
+        "/api/v1/products",
+        json={"name": "Аніме фігурка Саске", "price": 650},
+    ).get_json()
+    client.delete(f"/api/v1/products/{archived['id']}")
+
+    short = client.get(
+        "/api/v1/products/suggestions?q=а"
+    )
+    matches = client.get(
+        "/api/v1/products/suggestions?q=фіг"
+    )
+
+    assert short.status_code == 200
+    assert short.get_json() == []
+    assert matches.status_code == 200
+    assert matches.get_json()[0]["name"] == "Аніме фігурка Наруто"
+
+
 def test_products_support_v1_pagination(client):
     for index in range(15):
         client.post(
