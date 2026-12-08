@@ -8,7 +8,7 @@
 
 <article class="grid gap-6 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-6 lg:grid-cols-2 lg:gap-10">
     <div class="flex min-h-72 flex-col gap-3 overflow-hidden rounded-xl bg-[#C8B4C4] p-3 sm:min-h-[480px]">
-        <div class="flex min-h-64 flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#EBDFE7]/30 sm:min-h-[420px]">
+        <div class="relative flex min-h-64 flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#EBDFE7]/30 sm:min-h-[420px]">
         {% if image_url %}
         <img src="{{ image_url }}"
              alt="{{ product['name'] }}"
@@ -17,6 +17,20 @@
         {% else %}
         <p class="px-6 text-center text-sm text-ink/50">Зображення товару відсутнє</p>
         {% endif %}
+        <button id="productMediaPrev"
+                type="button"
+                aria-label="Попереднє фото"
+                hidden
+                class="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line/80 bg-surface/95 text-xl font-bold text-accent shadow-[var(--shadow-sm)] transition hover:bg-surface">
+            ←
+        </button>
+        <button id="productMediaNext"
+                type="button"
+                aria-label="Наступне фото"
+                hidden
+                class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line/80 bg-surface/95 text-xl font-bold text-accent shadow-[var(--shadow-sm)] transition hover:bg-surface">
+            →
+        </button>
         </div>
         <div id="productMediaGallery"
              class="flex gap-2 overflow-x-auto pb-1"

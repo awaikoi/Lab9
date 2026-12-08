@@ -78,6 +78,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const starsContainer = document.getElementById('reviewStars');
     const productPrimaryImage = document.getElementById('productPrimaryImage');
     const productMediaGallery = document.getElementById('productMediaGallery');
+    const productMediaPrev = document.getElementById('productMediaPrev');
+    const productMediaNext = document.getElementById('productMediaNext');
+    let productMediaItems = [];
+    let productMediaIndex = 0;
+
+    function showProductMedia(index) {
+        if (!productMediaItems.length) return;
+        productMediaIndex =
+            (index + productMediaItems.length) % productMediaItems.length;
+        const item = productMediaItems[productMediaIndex];
+
+        if (productPrimaryImage) {
+            productPrimaryImage.src = item.url;
+        }
+
+        productMediaGallery.querySelectorAll('button').forEach((node, nodeIndex) => {
+            node.classList.toggle('ring-2', nodeIndex === productMediaIndex);
+            node.classList.toggle('ring-accent', nodeIndex === productMediaIndex);
+        });
+
+        const selected = productMediaGallery.querySelectorAll('button')[productMediaIndex];
+        selected?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'center',
+        });
+    }
 
     async function loadProductMedia() {
         if (!productMediaGallery) return;
@@ -88,8 +115,16 @@ document.addEventListener('DOMContentLoaded', () => {
             productMediaGallery.replaceChildren();
 
             if (!media.length) return;
+            productMediaItems = media;
+            productMediaIndex = Math.max(
+                0,
+                media.findIndex(item => item.is_primary)
+            );
 
-            media.forEach(item => {
+            if (productMediaPrev) productMediaPrev.hidden = media.length < 2;
+            if (productMediaNext) productMediaNext.hidden = media.length < 2;
+
+            media.forEach((item, index) => {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.setAttribute('aria-label', 'Показати фото товару');
@@ -105,13 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 button.append(image);
                 button.addEventListener('click', () => {
-                    if (productPrimaryImage) {
-                        productPrimaryImage.src = item.url;
-                    }
-                    productMediaGallery.querySelectorAll('button').forEach(node => {
-                        node.classList.remove('ring-2', 'ring-accent');
-                    });
-                    button.classList.add('ring-2', 'ring-accent');
+                    showProductMedia(index);
                 });
 
                 if (item.is_primary) {
@@ -119,6 +148,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 productMediaGallery.append(button);
             });
+
+            if (productMediaPrev) {
+                productMediaPrev.onclick = () => {
+                    showProductMedia(productMediaIndex - 1);
+                };
+            }
+            if (productMediaNext) {
+                productMediaNext.onclick = () => {
+                    showProductMedia(productMediaIndex + 1);
+                };
+            }
         } catch (error) {
             if (error.status !== 404) {
                 showToast(error.message, 'error');
@@ -224,6 +264,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target instanceof HTMLInputElement ||
+            event.target instanceof HTMLTextAreaElement ||
+            event.target instanceof HTMLSelectElement) return;
+        if (!productMediaItems.length) return;
+        if (event.key === 'ArrowLeft') {
+            showProductMedia(productMediaIndex - 1);
+        } else if (event.key === 'ArrowRight') {
+            showProductMedia(productMediaIndex + 1);
+        }
+    });
 
     loadReviews();
     loadProductMedia();
