@@ -184,6 +184,51 @@ def test_product_page_returns_404_for_missing_product(client):
     assert client.get("/product/999999").status_code == 404
 
 
+def test_similar_products_use_category_and_exclude_current(app, client):
+    with app.app_context():
+        category_id = models.add_category("Аніме")
+        current_id = models.add_product(
+            "Основна фігурка",
+            500,
+            category_id=category_id,
+        )
+        models.add_product(
+            "Схожа фігурка",
+            450,
+            category_id=category_id,
+        )
+        models.add_product(
+            "Інша категорія",
+            300,
+            category_id=models.add_category("Книги"),
+        )
+
+        similar = models.get_similar_products(current_id)
+
+    assert [item["name"] for item in similar] == ["Схожа фігурка"]
+
+
+def test_product_page_shows_similar_products(app, client):
+    with app.app_context():
+        category_id = models.add_category("Аксесуари")
+        models.add_product(
+            "Брелок",
+            100,
+            category_id=category_id,
+        )
+        current_id = models.add_product(
+            "Чохол",
+            250,
+            category_id=category_id,
+        )
+
+    response = client.get(f"/product/{current_id}")
+
+    assert response.status_code == 200
+    assert "Схожі товари".encode() in response.data
+    assert "Брелок".encode() in response.data
+
+
 def test_create_product_with_invalid_price_returns_400(client):
     response = client.post(
         "/api/v1/products",

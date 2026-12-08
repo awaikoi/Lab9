@@ -43,11 +43,23 @@ def product(product_id):
         if item['image_data']
         else item['image']
     )
+    similar = []
+    for row in models.get_similar_products(product_id):
+        similar.append({
+            **dict(row),
+            'image_url': (
+                f"/products/{row['id']}/image"
+                if row['image_data']
+                else (row['image'] or None)
+            ),
+            'final_price': models.effective_product_price(row),
+        })
     return render_template(
         'product.html',
         product=item,
         image_url=image_url,
         final_price=models.effective_product_price(item),
+        similar=similar,
     )
 
 
