@@ -52,6 +52,8 @@ body > footer {
 @media (min-width: 1024px) {
     .nav-dropdown {
         align-self: stretch;
+        padding-bottom: .5rem;
+        margin-bottom: -.5rem;
     }
 
     .nav-dropdown:hover #shop-submenu,
@@ -62,7 +64,31 @@ body > footer {
     }
 
     .nav-dropdown-menu {
-        z-index: 60;
+        z-index: 100;
+        opacity: 1;
+        filter: drop-shadow(0 14px 24px rgba(38, 31, 40, .14));
+    }
+
+    body > header nav {
+        overflow: visible;
+    }
+
+    body > header {
+        z-index: 100;
+    }
+
+    main,
+    footer {
+        z-index: 1;
+    }
+
+    .nav-dropdown-menu::before {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -0.75rem;
+        height: .75rem;
+        content: "";
     }
 }
 

@@ -328,6 +328,26 @@
                 button.setAttribute('aria-expanded', opened);
             });
         });
+
+        document.querySelectorAll('.nav-dropdown').forEach(dropdown => {
+            let closeTimer;
+
+            if (!window.matchMedia('(min-width: 1024px)').matches) return;
+
+            dropdown.addEventListener('pointerenter', () => {
+                clearTimeout(closeTimer);
+                dropdown.classList.add('is-open');
+            });
+
+            dropdown.addEventListener('pointerleave', () => {
+                clearTimeout(closeTimer);
+                closeTimer = setTimeout(() => {
+                    if (!dropdown.contains(document.activeElement)) {
+                        dropdown.classList.remove('is-open');
+                    }
+                }, 220);
+            });
+        });
     </script>
     <div id="toasts"
         aria-label="Повідомлення"
