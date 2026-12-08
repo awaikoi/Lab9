@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Обране{% endblock %}
+{% block content %}
+<header class="mb-6">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">Збережені знахідки</p>
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Обране</h1>
+</header>
+
+<div id="favoritesEmpty"
+     hidden
+     class="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+    <p class="text-2xl" aria-hidden="true">♡</p>
+    <p class="mt-2 font-bold">У списку обраного ще нічого немає</p>
+    <p class="mt-1 text-sm text-ink/60">Додавайте вподобані товари зі каталогу або сторінки товару.</p>
+    <a href="{{ url_for('shop.shop') }}"
+       class="mt-5 inline-flex rounded-xl bg-accent px-5 py-3 text-sm font-bold text-[#EBDFE7]">
+        До каталогу
+    </a>
+</div>
+
+<div id="favoritesProducts"
+     class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/favorites-page.js') }}"></script>
+{% endblock %}

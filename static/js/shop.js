@@ -92,6 +92,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         card.append(detailLink);
 
+        const favoriteButton = document.createElement('button');
+        favoriteButton.type = 'button';
+        favoriteButton.className =
+            'absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-xl text-accent shadow-[var(--shadow-sm)] transition hover:scale-105';
+
+        function updateFavoriteButton() {
+            const isFavorite = Favorites.has(product.id);
+            favoriteButton.textContent = isFavorite ? '♥' : '♡';
+            favoriteButton.setAttribute(
+                'aria-label',
+                isFavorite ? 'Видалити з обраного' : 'Додати в обране'
+            );
+            favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+        }
+
+        favoriteButton.addEventListener('click', () => {
+            const isFavorite = Favorites.toggle(product.id);
+            updateFavoriteButton();
+            showToast(
+                isFavorite
+                    ? `«${product.name}» додано в обране`
+                    : `«${product.name}» видалено з обраного`,
+                isFavorite ? 'success' : 'info'
+            );
+        });
+
+        updateFavoriteButton();
+        card.append(favoriteButton);
+
         const discountWrap = document.createElement('div');
         discountWrap.className = 'mt-3 flex min-h-7 items-center px-1';
 

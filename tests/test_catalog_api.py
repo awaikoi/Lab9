@@ -254,3 +254,12 @@ def test_feedback_is_in_footer_not_top_navigation(guest_client):
     menu_start = response.data.index(b'id="menu"')
     menu_end = response.data.index(b'</ul>', menu_start)
     assert b'href="/feedback"' not in response.data[menu_start:menu_end]
+
+
+def test_favorites_page_and_navigation_are_available(guest_client):
+    response = guest_client.get("/favorites")
+
+    assert response.status_code == 200
+    assert "Обране".encode() in response.data
+    assert b"favorites-page.js" in response.data
+    assert b'href="/favorites"' in guest_client.get("/").data

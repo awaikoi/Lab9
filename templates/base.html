@@ -165,6 +165,7 @@
     ('home', 'Головна'),
     ('shop.shop', 'Магазин'),
     ('shop.cart', 'Кошик'),
+    ('shop.favorites', 'Обране'),
     ('about', 'Про нас'),
 ] %}
 
@@ -198,6 +199,12 @@
                             <span
                                 id="cart-badge"
                                 class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-[#EBDFE7]"
+                            >0</span>
+                        {% endif %}
+                        {% if endpoint == 'shop.favorites' %}
+                            <span
+                                id="favorites-badge"
+                                class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-accent/30 px-1.5 text-[11px] font-bold text-accent"
                             >0</span>
                         {% endif %}
                     </a>
@@ -283,6 +290,7 @@
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
     <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
     <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
 
     {% block scripts %}{% endblock %}

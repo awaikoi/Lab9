@@ -22,6 +22,11 @@ def cart():
     return render_template('cart.html')
 
 
+@shop_bp.route('/favorites')
+def favorites():
+    return render_template('favorites.html')
+
+
 @shop_bp.route('/product/<int:product_id>')
 def product(product_id):
     item = models.get_product(product_id)
