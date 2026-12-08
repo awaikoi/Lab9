@@ -10,6 +10,30 @@ def test_get_products_returns_200(client):
     assert isinstance(response.get_json(), list)
 
 
+def test_product_suggestions_require_two_chars_and_only_active_products(client):
+    client.post(
+        "/api/v1/products",
+        json={"name": "Аніме фігурка Наруто", "price": 700},
+    )
+    archived = client.post(
+        "/api/v1/products",
+        json={"name": "Аніме фігурка Саске", "price": 650},
+    ).get_json()
+    client.delete(f"/api/v1/products/{archived['id']}")
+
+    short = client.get(
+        "/api/v1/products/suggestions?q=а"
+    )
+    matches = client.get(
+        "/api/v1/products/suggestions?q=фіг"
+    )
+
+    assert short.status_code == 200
+    assert short.get_json() == []
+    assert matches.status_code == 200
+    assert matches.get_json()[0]["name"] == "Аніме фігурка Наруто"
+
+
 def test_products_support_v1_pagination(client):
     for index in range(15):
         client.post(
@@ -184,6 +208,51 @@ def test_product_page_returns_404_for_missing_product(client):
     assert client.get("/product/999999").status_code == 404
 
 
+def test_similar_products_use_category_and_exclude_current(app, client):
+    with app.app_context():
+        category_id = models.add_category("Аніме")
+        current_id = models.add_product(
+            "Основна фігурка",
+            500,
+            category_id=category_id,
+        )
+        models.add_product(
+            "Схожа фігурка",
+            450,
+            category_id=category_id,
+        )
+        models.add_product(
+            "Інша категорія",
+            300,
+            category_id=models.add_category("Книги"),
+        )
+
+        similar = models.get_similar_products(current_id)
+
+    assert [item["name"] for item in similar] == ["Схожа фігурка"]
+
+
+def test_product_page_shows_similar_products(app, client):
+    with app.app_context():
+        category_id = models.add_category("Аксесуари")
+        models.add_product(
+            "Брелок",
+            100,
+            category_id=category_id,
+        )
+        current_id = models.add_product(
+            "Чохол",
+            250,
+            category_id=category_id,
+        )
+
+    response = client.get(f"/product/{current_id}")
+
+    assert response.status_code == 200
+    assert "Схожі товари".encode() in response.data
+    assert "Брелок".encode() in response.data
+
+
 def test_create_product_with_invalid_price_returns_400(client):
     response = client.post(
         "/api/v1/products",
@@ -263,3 +332,12 @@ def test_favorites_page_and_navigation_are_available(guest_client):
     assert "Обране".encode() in response.data
     assert b"favorites-page.js" in response.data
     assert b'href="/favorites"' in guest_client.get("/").data
+
+
+def test_compare_page_and_navigation_are_available(guest_client):
+    response = guest_client.get("/compare")
+
+    assert response.status_code == 200
+    assert "Порівняння".encode() in response.data
+    assert b"compare-page.js" in response.data
+    assert b'href="/compare"' in guest_client.get("/").data

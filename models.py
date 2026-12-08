@@ -374,6 +374,72 @@ def get_product(product_id, include_inactive=False):
     return get_db().execute(query, (product_id,)).fetchone()
 
 
+def get_product_suggestions(query, limit=7):
+    query = query.strip()
+    if not query:
+        return []
+    needle = query.casefold()
+    rows = get_db().execute(
+        'SELECT p.id, p.name, p.price, p.discount_percent, p.image, p.image_data '
+        'FROM products p '
+        'WHERE p.is_active = 1 '
+        'ORDER BY p.name COLLATE NOCASE ASC',
+    ).fetchall()
+    matches = [
+        row for row in rows
+        if needle in row['name'].casefold()
+    ]
+    return matches[:limit]
+
+
+def get_similar_products(product_id, limit=4):
+    product = get_product(product_id)
+    if product is None:
+        return []
+
+    db = get_db()
+    where_category = []
+    params = [product_id]
+    if product['category_id'] is not None:
+        category_ids = get_category_descendant_ids(product['category_id'])
+        placeholders = ','.join('?' * len(category_ids))
+        where_category = [
+            f'p.category_id IN ({placeholders})',
+        ]
+        params.extend(category_ids)
+
+    if where_category:
+        rows = db.execute(
+            'SELECT p.*, c.name AS category_name '
+            'FROM products p LEFT JOIN categories c ON c.id = p.category_id '
+            f"WHERE p.is_active = 1 AND p.id != ? AND {' AND '.join(where_category)} "
+            'ORDER BY p.id DESC LIMIT ?',
+            (*params, limit),
+        ).fetchall()
+        if rows:
+            return rows
+    else:
+        rows = []
+
+    fallback = db.execute(
+        'SELECT p.*, c.name AS category_name '
+        'FROM products p LEFT JOIN categories c ON c.id = p.category_id '
+        'WHERE p.is_active = 1 AND p.id != ? '
+        'ORDER BY p.id DESC LIMIT ?',
+        (product_id, limit),
+    ).fetchall()
+
+    combined = list(rows)
+    seen = {row['id'] for row in combined}
+    for row in fallback:
+        if row['id'] not in seen:
+            combined.append(row)
+            seen.add(row['id'])
+        if len(combined) >= limit:
+            break
+    return combined[:limit]
+
+
 def get_products_by_ids(ids):
     ids = list(ids)
     if not ids:

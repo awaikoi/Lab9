@@ -49,6 +49,49 @@ body > footer {
     z-index: 1;
 }
 
+@media (min-width: 1024px) {
+    .nav-dropdown {
+        align-self: stretch;
+        padding-bottom: .5rem;
+        margin-bottom: -.5rem;
+    }
+
+    .nav-dropdown:hover #shop-submenu,
+    .nav-dropdown:focus-within #shop-submenu,
+    .nav-dropdown.is-open #shop-submenu {
+        display: flex;
+        animation: menu-arrive 180ms var(--ease-out) both;
+    }
+
+    .nav-dropdown-menu {
+        z-index: 100;
+        opacity: 1;
+        filter: drop-shadow(0 14px 24px rgba(38, 31, 40, .14));
+    }
+
+    body > header nav {
+        overflow: visible;
+    }
+
+    body > header {
+        z-index: 100;
+    }
+
+    main,
+    footer {
+        z-index: 1;
+    }
+
+    .nav-dropdown-menu::before {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -0.75rem;
+        height: .75rem;
+        content: "";
+    }
+}
+
 #toasts {
     position: fixed;
     z-index: 9999;
@@ -394,6 +437,26 @@ form.rounded-2xl:focus-within {
     50% { opacity: .75; transform: scale(1.12) rotate(14deg); }
 }
 
+#shop-submenu {
+    display: none;
+}
+
+#filterForm {
+    position: relative;
+    z-index: 80;
+}
+
+#searchField {
+    position: relative;
+    z-index: 120;
+}
+
+#searchSuggestions {
+    z-index: 150;
+    max-height: min(21rem, 55vh);
+    overflow-y: auto;
+}
+
 @media (max-width: 1023px) {
     body > header { padding-inline: .5rem; }
 
@@ -414,6 +477,20 @@ form.rounded-2xl:focus-within {
         display: flex;
         min-height: 44px;
         align-items: center;
+    }
+
+    #shop-submenu {
+        position: static;
+        width: 100%;
+        margin-top: .25rem;
+    }
+
+    .nav-dropdown:not(.is-open) #shop-submenu {
+        display: none;
+    }
+
+    .nav-dropdown.is-open #shop-submenu {
+        display: flex;
     }
 
     #theme-toggle,

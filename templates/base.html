@@ -163,9 +163,7 @@
 {# Пункти меню: (endpoint, назва) #}
 {% set nav_items = [
     ('home', 'Головна'),
-    ('shop.shop', 'Магазин'),
     ('shop.cart', 'Кошик'),
-    ('shop.favorites', 'Обране'),
     ('about', 'Про нас'),
 ] %}
 
@@ -189,6 +187,44 @@
             </button>
 
             <ul id="menu" class="mt-2 hidden w-full flex-col gap-1 pb-3 lg:mt-0 lg:flex lg:w-auto lg:flex-row lg:items-center lg:pb-0">
+                <li class="nav-dropdown relative">
+                    <div class="flex items-center">
+                        <a href="{{ url_for('shop.shop') }}"
+                           class="nav-link block rounded-lg px-3 py-2 text-sm font-medium transition lg:py-2
+                                  {{ 'nav-link-active text-accent' if request.endpoint in ['shop.shop', 'shop.favorites', 'shop.compare'] else 'text-ink/65 hover:text-ink' }}">
+                            Магазин
+                        </a>
+                        <button type="button"
+                                class="nav-dropdown-toggle flex h-9 w-7 items-center justify-center rounded-lg text-ink/55 transition hover:text-accent"
+                                aria-label="Відкрити підменю магазину"
+                                aria-expanded="false"
+                                aria-controls="shop-submenu">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m7 10 5 5 5-5"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <ul id="shop-submenu"
+                        class="nav-dropdown-menu mt-1 flex flex-col gap-1 rounded-xl border border-line bg-surface p-2 shadow-[var(--shadow-sm)]
+                               lg:absolute lg:left-0 lg:top-full lg:mt-2 lg:w-48">
+                        <li>
+                            <a href="{{ url_for('shop.favorites') }}"
+                               class="flex min-h-11 items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-ink/70 transition hover:bg-base hover:text-accent">
+                                <span>Обране</span>
+                                <span id="favorites-badge"
+                                      class="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-accent/30 px-1.5 text-[11px] font-bold text-accent">0</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('shop.compare') }}"
+                               class="flex min-h-11 items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-ink/70 transition hover:bg-base hover:text-accent">
+                                <span>Порівняти</span>
+                                <span id="compare-badge"
+                                      class="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-accent/30 px-1.5 text-[11px] font-bold text-accent">0</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
                 {% for endpoint, label in nav_items %}
                 <li>
                     <a href="{{ url_for(endpoint) }}"
@@ -204,6 +240,12 @@
                         {% if endpoint == 'shop.favorites' %}
                             <span
                                 id="favorites-badge"
+                                class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-accent/30 px-1.5 text-[11px] font-bold text-accent"
+                            >0</span>
+                        {% endif %}
+                        {% if endpoint == 'shop.compare' %}
+                            <span
+                                id="compare-badge"
                                 class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-accent/30 px-1.5 text-[11px] font-bold text-accent"
                             >0</span>
                         {% endif %}
@@ -277,6 +319,35 @@
             toggle.setAttribute('aria-expanded', opened);
             toggle.setAttribute('aria-label', opened ? 'Закрити меню' : 'Відкрити меню');
         });
+
+        document.querySelectorAll('.nav-dropdown-toggle').forEach(button => {
+            button.addEventListener('click', event => {
+                event.preventDefault();
+                const dropdown = button.closest('.nav-dropdown');
+                const opened = dropdown.classList.toggle('is-open');
+                button.setAttribute('aria-expanded', opened);
+            });
+        });
+
+        document.querySelectorAll('.nav-dropdown').forEach(dropdown => {
+            let closeTimer;
+
+            if (!window.matchMedia('(min-width: 1024px)').matches) return;
+
+            dropdown.addEventListener('pointerenter', () => {
+                clearTimeout(closeTimer);
+                dropdown.classList.add('is-open');
+            });
+
+            dropdown.addEventListener('pointerleave', () => {
+                clearTimeout(closeTimer);
+                closeTimer = setTimeout(() => {
+                    if (!dropdown.contains(document.activeElement)) {
+                        dropdown.classList.remove('is-open');
+                    }
+                }, 220);
+            });
+        });
     </script>
     <div id="toasts"
         aria-label="Повідомлення"
@@ -291,6 +362,7 @@
     <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
     <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
     <script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/compare.js') }}"></script>
     <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
 
     {% block scripts %}{% endblock %}

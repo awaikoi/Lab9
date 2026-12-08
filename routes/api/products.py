@@ -80,6 +80,32 @@ def list_products():
     return jsonify(products), 200
 
 
+@api_v1.route('/products/suggestions', methods=['GET'])
+def product_suggestions():
+    query = request.args.get('q', '').strip()
+    if len(query) < 2:
+        return jsonify([]), 200
+    rows = []
+    for row in models.get_product_suggestions(query):
+        item = {
+            'id': row['id'],
+            'name': row['name'],
+            'price': row['price'],
+            'discount_percent': row['discount_percent'],
+            'image_url': (
+                f"/products/{row['id']}/image"
+                if row['image_data']
+                else (row['image'] or None)
+            ),
+        }
+        item['final_price'] = round(
+            models.effective_product_price(row),
+            2,
+        )
+        rows.append(item)
+    return jsonify(rows), 200
+
+
 @api_v1.route('/products/<int:product_id>', methods=['GET'])
 def get_product(product_id):
     """Отримати товар за ID
