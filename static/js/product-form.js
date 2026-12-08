@@ -15,6 +15,68 @@ document.addEventListener('DOMContentLoaded', () => {
     let pendingPreviewUrls = [];
     const mediaGallery = document.getElementById('productMediaGallery');
     const pendingMediaPreview = document.getElementById('pendingMediaPreview');
+    const mediaDropZone = document.getElementById('mediaDropZone');
+    let selectedMediaFiles = [];
+
+    async function compressMediaFile(file) {
+        if (file.type === 'image/gif') return file;
+
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            const image = await new Promise((resolve, reject) => {
+                const element = new Image();
+                element.onload = () => resolve(element);
+                element.onerror = reject;
+                element.src = objectUrl;
+            });
+
+            const maxSide = 1600;
+            const scale = Math.min(
+                1,
+                maxSide / Math.max(image.naturalWidth, image.naturalHeight)
+            );
+            const width = Math.max(1, Math.round(image.naturalWidth * scale));
+            const height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext('2d');
+            context.drawImage(image, 0, 0, width, height);
+
+            const outputType = file.type === 'image/png'
+                ? 'image/webp'
+                : file.type;
+            const blob = await new Promise(resolve =>
+                canvas.toBlob(resolve, outputType, 0.82)
+            );
+            if (!blob) return file;
+
+            const extension = outputType === 'image/png'
+                ? 'png'
+                : outputType === 'image/webp'
+                    ? 'webp'
+                    : 'jpg';
+            return new File(
+                [blob],
+                file.name.replace(/\.[^.]+$/, `.${extension}`),
+                {type: outputType, lastModified: Date.now()}
+            );
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
+    }
+
+    async function compressSelectedMediaFiles() {
+        const compressed = [];
+        for (const file of selectedMediaFiles) {
+            try {
+                compressed.push(await compressMediaFile(file));
+            } catch {
+                compressed.push(file);
+            }
+        }
+        selectedMediaFiles = compressed;
+    }
 
     async function loadMediaGallery() {
         if (!mediaGallery || !id) return;
@@ -122,7 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updatePreview() {
-        const files = Array.from(fileInput.files);
+        const files = selectedMediaFiles.length
+            ? selectedMediaFiles
+            : Array.from(fileInput.files);
 
         pendingPreviewUrls.forEach(url => URL.revokeObjectURL(url));
         pendingPreviewUrls = [];
@@ -207,6 +271,59 @@ document.addEventListener('DOMContentLoaded', () => {
     imageInput.addEventListener('input', updatePreview);
     fileInput.addEventListener('change', updatePreview);
 
+    function setSelectedMediaFiles(files) {
+        const allowed = [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp'
+        ];
+        const valid = Array.from(files).filter(file =>
+            allowed.includes(file.type) &&
+            file.size <= 5 * 1024 * 1024
+        );
+
+        if (valid.length !== Array.from(files).length) {
+            errors.textContent =
+                'Дозволені JPG, PNG, GIF, WEBP до 5 МБ кожне.';
+        } else {
+            errors.textContent = '';
+        }
+
+        selectedMediaFiles = valid;
+        updatePreview();
+    }
+
+    if (mediaDropZone) {
+        mediaDropZone.addEventListener('click', () => fileInput.click());
+        mediaDropZone.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                fileInput.click();
+            }
+        });
+        mediaDropZone.addEventListener('dragenter', event => {
+            event.preventDefault();
+            mediaDropZone.classList.add('border-accent', 'bg-[#C8B4C4]/30');
+        });
+        mediaDropZone.addEventListener('dragover', event => {
+            event.preventDefault();
+        });
+        mediaDropZone.addEventListener('dragleave', () => {
+            mediaDropZone.classList.remove('border-accent', 'bg-[#C8B4C4]/30');
+        });
+        mediaDropZone.addEventListener('drop', event => {
+            event.preventDefault();
+            mediaDropZone.classList.remove('border-accent', 'bg-[#C8B4C4]/30');
+            setSelectedMediaFiles(event.dataTransfer.files);
+        });
+    }
+
+    fileInput.addEventListener('change', () => {
+        selectedMediaFiles = Array.from(fileInput.files);
+        updatePreview();
+    });
+
     form.addEventListener('submit', async event => {
         event.preventDefault();
 
@@ -222,8 +339,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const stock = Number(fields.stock.value);
 
         const image = fields.image.value.trim();
-        const file = fields.image_file.files[0];
-        const mediaFiles = Array.from(fields.image_file.files);
+        const mediaFiles = selectedMediaFiles.length
+            ? selectedMediaFiles
+            : Array.from(fields.image_file.files);
 
         if (!name || name.length > 100) {
             errors.textContent = 'Назва має містити до 100 символів.';
@@ -297,7 +415,8 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             if (mediaFiles.length) {
-                for (const mediaFile of mediaFiles) {
+                await compressSelectedMediaFiles();
+                for (const mediaFile of selectedMediaFiles) {
                     const formData = new FormData();
                     formData.append('image_file', mediaFile);
                     await apiFetch(
