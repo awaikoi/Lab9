@@ -45,10 +45,13 @@ def product(product_id):
     )
     similar = []
     for row in models.get_similar_products(product_id):
+        row_media_url = models.get_primary_product_media_url(row['id'])
         similar.append({
             **dict(row),
             'image_url': (
-                f"/products/{row['id']}/image"
+                row_media_url
+                if row_media_url
+                else f"/products/{row['id']}/image"
                 if row['image_data']
                 else (row['image'] or None)
             ),

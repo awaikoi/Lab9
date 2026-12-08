@@ -12,7 +12,12 @@ def product_to_dict(row):
     has_blob = bool(data.pop('image_data', None))
     data.pop('image_mimetype', None)
     data['final_price'] = models.effective_product_price(row)
-    data['image_url'] = f"/products/{data['id']}/image" if has_blob else (data.get('image') or None)
+    media_url = models.get_primary_product_media_url(data['id'])
+    data['image_url'] = (
+        media_url
+        if media_url
+        else (f"/products/{data['id']}/image" if has_blob else (data.get('image') or None))
+    )
     return data
 
 

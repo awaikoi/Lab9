@@ -186,6 +186,45 @@ textarea {
     transform: scale(1.035);
 }
 
+#productPrimaryImage {
+    transition:
+        opacity 180ms var(--ease-out),
+        transform 260ms var(--ease-out),
+        filter 180ms ease;
+}
+
+#productPrimaryImage.product-image-changing {
+    opacity: 0;
+    transform: scale(.985);
+}
+
+#productPrimaryImage.product-image-visible {
+    opacity: 1;
+    transform: scale(1);
+}
+
+#productLightbox[hidden] {
+    display: none;
+}
+
+#productLightbox {
+    animation: lightbox-arrive 180ms var(--ease-out) both;
+}
+
+.product-lightbox-image {
+    animation: lightbox-image-arrive 260ms var(--ease-out) both;
+}
+
+@keyframes lightbox-arrive {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes lightbox-image-arrive {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
 #products > .product-card {
     animation: card-arrive 550ms var(--ease-out) both;
 }

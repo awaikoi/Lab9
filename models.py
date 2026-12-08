@@ -94,6 +94,17 @@ CREATE TABLE IF NOT EXISTS product_reviews (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE(product_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS product_media (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    mimetype TEXT NOT NULL,
+    is_primary INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0, 1)),
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
 """
 
 
@@ -372,6 +383,101 @@ def get_product(product_id, include_inactive=False):
     if not include_inactive:
         query += ' AND is_active = 1'
     return get_db().execute(query, (product_id,)).fetchone()
+
+
+def get_product_media(product_id):
+    return get_db().execute(
+        'SELECT id, product_id, mimetype, is_primary, position, created_at '
+        'FROM product_media WHERE product_id = ? '
+        'ORDER BY is_primary DESC, position ASC, id ASC',
+        (product_id,),
+    ).fetchall()
+
+
+def get_primary_product_media_url(product_id):
+    media = get_db().execute(
+        'SELECT id FROM product_media '
+        'WHERE product_id = ? '
+        'ORDER BY is_primary DESC, position ASC, id ASC LIMIT 1',
+        (product_id,),
+    ).fetchone()
+    return f"/api/v1/product-media/{media['id']}" if media else None
+
+
+def add_product_media(product_id, data, mimetype):
+    db = get_db()
+    with db:
+        position = db.execute(
+            'SELECT COALESCE(MAX(position), -1) + 1 AS next_position '
+            'FROM product_media WHERE product_id = ?',
+            (product_id,),
+        ).fetchone()['next_position']
+        has_primary = db.execute(
+            'SELECT 1 FROM product_media '
+            'WHERE product_id = ? AND is_primary = 1',
+            (product_id,),
+        ).fetchone()
+        cursor = db.execute(
+            'INSERT INTO product_media '
+            '(product_id, data, mimetype, is_primary, position, created_at) '
+            'VALUES (?, ?, ?, ?, ?, ?)',
+            (
+                product_id,
+                data,
+                mimetype,
+                0 if has_primary else 1,
+                position,
+                now(),
+            ),
+        )
+        return cursor.lastrowid
+
+
+def get_product_media_item(media_id):
+    return get_db().execute(
+        'SELECT * FROM product_media WHERE id = ?',
+        (media_id,),
+    ).fetchone()
+
+
+def set_primary_product_media(media_id):
+    db = get_db()
+    media = get_product_media_item(media_id)
+    if media is None:
+        return None
+    with db:
+        db.execute(
+            'UPDATE product_media SET is_primary = 0 '
+            'WHERE product_id = ?',
+            (media['product_id'],),
+        )
+        db.execute(
+            'UPDATE product_media SET is_primary = 1 WHERE id = ?',
+            (media_id,),
+        )
+    return get_product_media_item(media_id)
+
+
+def delete_product_media(media_id):
+    db = get_db()
+    media = get_product_media_item(media_id)
+    if media is None:
+        return None
+    with db:
+        db.execute('DELETE FROM product_media WHERE id = ?', (media_id,))
+        if media['is_primary']:
+            replacement = db.execute(
+                'SELECT id FROM product_media '
+                'WHERE product_id = ? '
+                'ORDER BY position ASC, id ASC LIMIT 1',
+                (media['product_id'],),
+            ).fetchone()
+            if replacement:
+                db.execute(
+                    'UPDATE product_media SET is_primary = 1 WHERE id = ?',
+                    (replacement['id'],),
+                )
+    return media
 
 
 def get_product_suggestions(query, limit=7):
