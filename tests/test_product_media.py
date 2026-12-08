@@ -18,6 +18,32 @@ def test_product_media_starts_empty_and_is_public(client, guest_client):
     assert response.get_json() == []
 
 
+def test_primary_media_is_used_as_product_image_url(client):
+    product = client.post(
+        "/api/v1/products",
+        json={"name": "Медіа товар", "price": 100, "stock": 2},
+    ).get_json()
+    first = client.post(
+        f"/api/v1/products/{product['id']}/media",
+        data={"image_file": (BytesIO(PNG_HEADER + b"first"), "first.png")},
+        content_type="multipart/form-data",
+    ).get_json()
+    second = client.post(
+        f"/api/v1/products/{product['id']}/media",
+        data={"image_file": (BytesIO(PNG_HEADER + b"second"), "second.png")},
+        content_type="multipart/form-data",
+    ).get_json()
+
+    before = client.get(f"/api/v1/products/{product['id']}").get_json()
+    assert before["image_url"] == f"/api/v1/product-media/{first['id']}"
+
+    client.patch(
+        f"/api/v1/product-media/{second['id']}/primary"
+    )
+    after = client.get(f"/api/v1/products/{product['id']}").get_json()
+    assert after["image_url"] == f"/api/v1/product-media/{second['id']}"
+
+
 def test_admin_can_upload_primary_switch_and_delete_media(client, guest_client):
     product = client.post(
         "/api/v1/products",

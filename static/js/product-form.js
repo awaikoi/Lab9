@@ -12,7 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const errors = document.getElementById('formErrors');
     let existingImageUrl = '';
     let previewObjectUrl = '';
+    let pendingPreviewUrls = [];
     const mediaGallery = document.getElementById('productMediaGallery');
+    const pendingMediaPreview = document.getElementById('pendingMediaPreview');
 
     async function loadMediaGallery() {
         if (!mediaGallery || !id) return;
@@ -120,20 +122,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updatePreview() {
-        const file = fileInput.files[0];
+        const files = Array.from(fileInput.files);
 
-        if (file) {
-            if (file.size > 5 * 1024 * 1024 ||
-                !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) {
+        pendingPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+        pendingPreviewUrls = [];
+        if (pendingMediaPreview) pendingMediaPreview.replaceChildren();
+
+        if (files.length) {
+            const invalidFile = files.find(file =>
+                file.size > 5 * 1024 * 1024 ||
+                !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)
+            );
+            if (invalidFile) {
                 showPreview('');
                 previewPlaceholder.textContent =
                     'Виберіть JPG, PNG, GIF або WEBP до 5 МБ.';
                 return;
             }
 
-            const objectUrl = URL.createObjectURL(file);
-            showPreview(objectUrl);
-            previewObjectUrl = objectUrl;
+            files.forEach((file, index) => {
+                const objectUrl = URL.createObjectURL(file);
+                pendingPreviewUrls.push(objectUrl);
+
+                if (index === 0) {
+                    showPreview(objectUrl);
+                    previewObjectUrl = objectUrl;
+                }
+
+                if (pendingMediaPreview) {
+                    const card = document.createElement('div');
+                    card.className =
+                        'relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-[#EBDFE7]';
+                    const image = document.createElement('img');
+                    image.src = objectUrl;
+                    image.alt = `Попередній перегляд ${index + 1}`;
+                    image.className = 'h-full w-full object-cover';
+                    card.append(image);
+                    pendingMediaPreview.append(card);
+                }
+            });
             return;
         }
 

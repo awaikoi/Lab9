@@ -394,6 +394,16 @@ def get_product_media(product_id):
     ).fetchall()
 
 
+def get_primary_product_media_url(product_id):
+    media = get_db().execute(
+        'SELECT id FROM product_media '
+        'WHERE product_id = ? '
+        'ORDER BY is_primary DESC, position ASC, id ASC LIMIT 1',
+        (product_id,),
+    ).fetchone()
+    return f"/api/v1/product-media/{media['id']}" if media else None
+
+
 def add_product_media(product_id, data, mimetype):
     db = get_db()
     with db:
