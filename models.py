@@ -82,6 +82,18 @@ CREATE TABLE IF NOT EXISTS order_items (
     FOREIGN KEY (order_id)   REFERENCES orders (id)   ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
 );
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE(product_id, user_id)
+);
 """
 
 
@@ -238,6 +250,81 @@ def delete_feedback(feedback_id):
     db = get_db()
     with db:
         db.execute('DELETE FROM feedback WHERE id = ?', (feedback_id,))
+
+
+def get_product_reviews(product_id):
+    return get_db().execute(
+        'SELECT r.id, r.product_id, r.rating, r.text, r.created_at, '
+        'u.name AS author_name '
+        'FROM product_reviews r JOIN users u ON u.id = r.user_id '
+        'WHERE r.product_id = ? ORDER BY r.id DESC',
+        (product_id,),
+    ).fetchall()
+
+
+def get_product_rating(product_id):
+    row = get_db().execute(
+        'SELECT COUNT(*) AS count, COALESCE(AVG(rating), 0) AS average '
+        'FROM product_reviews WHERE product_id = ?',
+        (product_id,),
+    ).fetchone()
+    return {'count': row['count'], 'average': round(float(row['average']), 1)}
+
+
+def has_purchased_product(user_id, product_id):
+    row = get_db().execute(
+        'SELECT 1 FROM order_items oi '
+        'JOIN orders o ON o.id = oi.order_id '
+        'WHERE o.user_id = ? AND oi.product_id = ? '
+        'AND o.status != ? LIMIT 1',
+        (user_id, product_id, CANCELLED_STATUS),
+    ).fetchone()
+    return row is not None
+
+
+def get_product_review_by_user(product_id, user_id):
+    return get_db().execute(
+        'SELECT * FROM product_reviews WHERE product_id = ? AND user_id = ?',
+        (product_id, user_id),
+    ).fetchone()
+
+
+def add_product_review(product_id, user_id, rating, text):
+    db = get_db()
+    with db:
+        cursor = db.execute(
+            'INSERT INTO product_reviews (product_id, user_id, rating, text, created_at) '
+            'VALUES (?, ?, ?, ?, ?)',
+            (product_id, user_id, rating, text.strip(), now()),
+        )
+        return cursor.lastrowid
+
+
+def get_product_review(review_id):
+    return get_db().execute(
+        'SELECT r.*, u.name AS author_name, p.name AS product_name '
+        'FROM product_reviews r '
+        'JOIN users u ON u.id = r.user_id '
+        'JOIN products p ON p.id = r.product_id '
+        'WHERE r.id = ?',
+        (review_id,),
+    ).fetchone()
+
+
+def get_all_product_reviews():
+    return get_db().execute(
+        'SELECT r.*, u.name AS author_name, p.name AS product_name '
+        'FROM product_reviews r '
+        'JOIN users u ON u.id = r.user_id '
+        'JOIN products p ON p.id = r.product_id '
+        'ORDER BY r.id DESC',
+    ).fetchall()
+
+
+def delete_product_review(review_id):
+    db = get_db()
+    with db:
+        db.execute('DELETE FROM product_reviews WHERE id = ?', (review_id,))
 
 
 

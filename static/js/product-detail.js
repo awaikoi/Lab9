@@ -33,4 +33,113 @@ document.addEventListener('DOMContentLoaded', () => {
 
         updateFavoriteButton();
     }
+
+    const productId = Number(document.getElementById('addToCart')?.dataset.productId);
+    const reviewsContainer = document.getElementById('productReviews');
+    const ratingSummary = document.getElementById('reviewRatingSummary');
+    const reviewForm = document.getElementById('reviewForm');
+    const reviewHint = document.getElementById('reviewFormHint');
+    const reviewError = document.getElementById('reviewError');
+    const starsContainer = document.getElementById('reviewStars');
+
+    let selectedRating = 5;
+
+    function renderStars(selected) {
+        starsContainer.replaceChildren();
+        for (let rating = 1; rating <= 5; rating++) {
+            const star = document.createElement('button');
+            star.type = 'button';
+            star.textContent = rating <= selected ? '★' : '☆';
+            star.setAttribute('aria-label', `${rating} з 5`);
+            star.setAttribute('aria-pressed', String(rating === selected));
+            star.className =
+                'h-10 w-10 text-2xl leading-10 text-accent transition hover:scale-110';
+            star.addEventListener('click', () => {
+                selectedRating = rating;
+                renderStars(selectedRating);
+            });
+            starsContainer.append(star);
+        }
+    }
+
+    async function loadReviews() {
+        if (!reviewsContainer) return;
+        try {
+            const data = await apiFetch(`/api/v1/products/${productId}/reviews`);
+            ratingSummary.textContent =
+                data.count
+                    ? `★ ${data.average.toFixed(1)} · ${data.count} відг.`
+                    : 'Ще немає оцінок';
+
+            reviewsContainer.replaceChildren();
+            if (!data.reviews.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'Відгуків поки немає.';
+                empty.className = 'rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink/55';
+                reviewsContainer.append(empty);
+            } else {
+                data.reviews.forEach(review => {
+                    const card = document.createElement('article');
+                    card.className = 'rounded-xl border border-line/80 px-4 py-4';
+                    const head = document.createElement('div');
+                    head.className = 'flex flex-wrap items-center justify-between gap-2';
+                    const author = document.createElement('p');
+                    author.textContent = review.author_name;
+                    author.className = 'font-bold';
+                    const rating = document.createElement('p');
+                    rating.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+                    rating.className = 'text-sm text-accent';
+                    head.append(author, rating);
+                    const text = document.createElement('p');
+                    text.textContent = review.text;
+                    text.className = 'mt-3 whitespace-pre-wrap text-sm leading-6 text-ink/75';
+                    const date = document.createElement('p');
+                    date.textContent = review.created_at;
+                    date.className = 'mt-2 text-xs text-ink/50';
+                    card.append(head, text, date);
+                    reviewsContainer.append(card);
+                });
+            }
+
+            reviewHint.textContent = data.reason || 'Поділіться враженнями від товару.';
+            if (data.can_review) {
+                reviewForm.hidden = false;
+                renderStars(selectedRating);
+            } else {
+                reviewForm.hidden = true;
+            }
+        } catch (error) {
+            reviewsContainer.textContent = error.message;
+            reviewHint.textContent = error.message;
+        }
+    }
+
+    if (reviewForm) {
+        reviewForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            reviewError.textContent = '';
+            const text = reviewForm.elements.text.value.trim();
+            if (!text) {
+                reviewError.textContent = 'Напишіть текст відгуку.';
+                return;
+            }
+            const button = reviewForm.querySelector('[type="submit"]');
+            button.disabled = true;
+            try {
+                await apiFetch(`/api/v1/products/${productId}/reviews`, {
+                    method: 'POST',
+                    body: {rating: selectedRating, text},
+                });
+                showToast('Відгук опубліковано', 'success');
+                reviewForm.reset();
+                await loadReviews();
+            } catch (error) {
+                reviewError.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+
+    loadReviews();
 });

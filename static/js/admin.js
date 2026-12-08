@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const orders = document.getElementById('orders');
     const feedback = document.getElementById('feedbackList');
+    const productReviews = document.getElementById('productReviewsList');
 
     const filter = document.getElementById('statusFilter');
     const statistics = document.getElementById('statistics');
@@ -267,6 +268,71 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    async function loadProductReviews() {
+        if (!productReviews) return;
+
+        const data = await apiFetch('/api/v1/product-reviews');
+        productReviews.replaceChildren();
+
+        if (!data.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Відгуків товарів поки немає.';
+            empty.className =
+                'rounded-2xl border border-dashed border-line bg-surface/50 px-5 py-10 text-center text-sm text-ink/55 lg:col-span-2';
+            productReviews.append(empty);
+            return;
+        }
+
+        data.forEach(item => {
+            const card = document.createElement('article');
+            card.className =
+                'rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]';
+
+            const product = document.createElement('p');
+            product.textContent = item.product_name;
+            product.className = 'text-sm font-bold text-accent';
+
+            const author = document.createElement('h3');
+            author.textContent = item.author_name;
+            author.className = 'mt-1 font-bold';
+
+            const rating = document.createElement('p');
+            rating.textContent = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+            rating.className = 'mt-2 text-sm text-accent';
+
+            const text = document.createElement('p');
+            text.textContent = item.text;
+            text.className = 'my-3 whitespace-pre-wrap text-sm leading-6 text-ink/80';
+
+            const date = document.createElement('p');
+            date.textContent = item.created_at;
+            date.className = 'text-xs text-ink/55';
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Видалити відгук';
+            remove.className =
+                'mt-4 rounded-lg border border-[#978090] px-3 py-1.5 text-xs font-bold text-[#261F28] transition hover:bg-[#C8B4C4]';
+            remove.onclick = async () => {
+                if (!confirm('Видалити відгук товару?')) return;
+                try {
+                    await apiFetch(
+                        `/api/v1/product-reviews/${item.id}`,
+                        {method: 'DELETE'}
+                    );
+                    card.remove();
+                    if (!productReviews.children.length) loadProductReviews();
+                    showToast('Відгук товару видалено', 'success');
+                } catch (error) {
+                    showToast(error.message, 'error');
+                }
+            };
+
+            card.append(product, author, rating, text, date, remove);
+            productReviews.append(card);
+        });
+    }
+
     async function refreshStatistics() {
         const results = await Promise.allSettled([
             apiFetch('/api/v1/orders'),
@@ -304,7 +370,8 @@ document.addEventListener('DOMContentLoaded', () => {
     async function initialize() {
         const results = await Promise.allSettled([
             loadOrders(),
-                                                 loadFeedback()
+            loadFeedback(),
+            loadProductReviews()
         ]);
 
         if (results[0].status === 'rejected') {
@@ -320,6 +387,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 feedback,
                 results[1].reason,
                 loadFeedback
+            );
+        }
+
+        if (results[2].status === 'rejected') {
+            renderError(
+                productReviews,
+                results[2].reason,
+                loadProductReviews
             );
         }
 
