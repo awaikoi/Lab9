@@ -90,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         image.src = value.image;
                         image.alt = value.alt;
                         image.loading = 'lazy';
+                        image.decoding = 'async';
                         image.className =
                             'h-28 w-36 rounded-xl border border-line bg-[#EBDFE7] object-cover';
                         imageCell.append(image);

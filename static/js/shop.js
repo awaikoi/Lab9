@@ -113,6 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     image.src = product.image_url;
                     image.alt = '';
                     image.loading = 'lazy';
+                    image.decoding = 'async';
                     image.className =
                         'h-11 w-11 shrink-0 rounded-lg border border-line object-cover';
                     link.append(image);
@@ -149,6 +150,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         image.src = product.image_url || '';
         image.alt = product.name;
+        image.loading = 'lazy';
+        image.decoding = 'async';
 
         image.className =
             'h-52 w-full rounded-xl bg-[#C8B4C4] object-cover';

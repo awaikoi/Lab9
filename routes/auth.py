@@ -2,6 +2,8 @@ import hmac
 import re
 import secrets
 import sqlite3
+import time
+from threading import Lock
 from functools import wraps
 from urllib.parse import urlparse
 
@@ -22,6 +24,43 @@ import models
 
 auth_bp = Blueprint('auth', __name__)
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+LOGIN_ATTEMPTS = {}
+LOGIN_ATTEMPTS_LOCK = Lock()
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+
+
+def _login_attempt_key(email):
+    ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown').split(',')[0].strip()
+    return f"{ip}:{email.strip().lower()}"
+
+
+def _login_locked(key):
+    with LOGIN_ATTEMPTS_LOCK:
+        attempts = LOGIN_ATTEMPTS.get(key)
+        if not attempts:
+            return False
+        elapsed = time.monotonic() - attempts['locked_at']
+        if attempts['locked_at'] and elapsed >= LOGIN_LOCKOUT_SECONDS:
+            LOGIN_ATTEMPTS.pop(key, None)
+            return False
+        return attempts['count'] >= LOGIN_MAX_ATTEMPTS
+
+
+def _register_failed_login(key):
+    with LOGIN_ATTEMPTS_LOCK:
+        attempts = LOGIN_ATTEMPTS.setdefault(key, {'count': 0, 'locked_at': 0})
+        if attempts['locked_at'] and time.monotonic() - attempts['locked_at'] >= LOGIN_LOCKOUT_SECONDS:
+            attempts = {'count': 0, 'locked_at': 0}
+            LOGIN_ATTEMPTS[key] = attempts
+        attempts['count'] += 1
+        if attempts['count'] >= LOGIN_MAX_ATTEMPTS:
+            attempts['locked_at'] = time.monotonic()
+
+
+def _clear_login_attempts(key):
+    with LOGIN_ATTEMPTS_LOCK:
+        LOGIN_ATTEMPTS.pop(key, None)
 
 
 def get_current_user():
@@ -138,11 +177,17 @@ def login():
         _validate_csrf()
         email = request.form.get('email', '').strip()
         password = request.form.get('password', '')
+        attempt_key = _login_attempt_key(email)
+        if _login_locked(attempt_key):
+            flash('Забагато невдалих спроб. Спробуйте через 15 хвилин.', 'error')
+            return render_template('login.html', next_url=target), 429
         user = models.get_user_by_email(email) if EMAIL_RE.fullmatch(email) else None
         if user is None or not check_password_hash(user['password_hash'], password):
+            _register_failed_login(attempt_key)
             flash('Неправильний email або пароль.', 'error')
             return render_template('login.html', next_url=target), 401
 
+        _clear_login_attempts(attempt_key)
         session.clear()
         session['user_id'] = user['id']
         flash('Ви увійшли.', 'success')

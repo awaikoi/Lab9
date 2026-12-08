@@ -50,6 +50,9 @@ def validate_fields(data, rules, partial=False):
             if not value and not rule.get('allow_empty'):
                 errors[field] = 'Не може бути порожнім'
                 continue
+            if any(ord(char) < 32 and char not in '\n\r\t' for char in value):
+                errors[field] = 'Містить недопустимі контрольні символи'
+                continue
             if len(value) > rule.get('max_len', 10 ** 9):
                 errors[field] = f"Максимум {rule['max_len']} символів"
                 continue

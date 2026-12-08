@@ -4,7 +4,7 @@ from datetime import datetime
 
 import sqlite3
 
-from flask import Flask, redirect, render_template, send_from_directory, url_for
+from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, url_for
 
 import models
 
@@ -23,6 +23,8 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE') == '1'
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024 + 256 * 1024
+app.config['PERMANENT_SESSION_LIFETIME'] = 60 * 60 * 8
+app.config['SESSION_COOKIE_NAME'] = 'lab9_session'
 app.register_blueprint(api_v1)
 app.register_blueprint(api_v2)
 register_error_handlers(app)
@@ -50,6 +52,38 @@ app.register_blueprint(feedback_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(shop_bp)
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault(
+        'Permissions-Policy',
+        'camera=(), microphone=(), geolocation=(), payment=(self)',
+    )
+    if app.config.get('SESSION_COOKIE_SECURE'):
+        response.headers.setdefault(
+            'Strict-Transport-Security',
+            'max-age=31536000; includeSubDomains',
+        )
+    if request.path.startswith('/api/') and request.method in ('GET', 'HEAD'):
+        response.headers.setdefault('Cache-Control', 'no-store')
+    return response
+
+
+@app.before_request
+def validate_api_origin():
+    from flask import request
+    if not request.path.startswith('/api/') or request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
+        return None
+    origin = request.headers.get('Origin')
+    if not origin:
+        return None
+    host = request.host_url.rstrip('/')
+    if origin.rstrip('/') != host:
+        return jsonify({'error': {'code': 403, 'message': 'Джерело запиту заборонено'}}), 403
 
 
 @app.context_processor

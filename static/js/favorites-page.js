@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     image.src = product.image_url;
                     image.alt = product.name;
                     image.loading = 'lazy';
+                    image.decoding = 'async';
                     image.className =
                         'h-52 w-full rounded-xl bg-[#C8B4C4] object-cover';
                     link.append(image);

@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS product_media (
     created_at TEXT NOT NULL,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
+
 """
 
 
@@ -117,6 +118,10 @@ def get_db():
         g.db = sqlite3.connect(current_app.config['DATABASE'])
         g.db.row_factory = sqlite3.Row
         g.db.execute('PRAGMA foreign_keys = ON')
+        g.db.execute('PRAGMA journal_mode = WAL')
+        g.db.execute('PRAGMA synchronous = NORMAL')
+        g.db.execute('PRAGMA busy_timeout = 5000')
+        g.db.execute('PRAGMA cache_size = -16000')
     return g.db
 
 
@@ -224,6 +229,31 @@ def init_db():
             'ALTER TABLE promocodes ADD COLUMN max_uses_per_email INTEGER '
             'CHECK (max_uses_per_email IS NULL OR max_uses_per_email > 0)'
         )
+
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_products_active_category '
+        'ON products(is_active, category_id)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_orders_status_date ON orders(status, date)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_order_items_product ON order_items(product_id)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_product_reviews_product '
+        'ON product_reviews(product_id)'
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_product_media_product '
+        'ON product_media(product_id, is_primary, position)'
+    )
 
     admin_email = current_app.config.get('ADMIN_EMAIL')
     admin_password = current_app.config.get('ADMIN_PASSWORD')
