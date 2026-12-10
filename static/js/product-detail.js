@@ -194,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (productPrimaryImage) {
                 productPrimaryImage.style.cursor = 'zoom-in';
                 productPrimaryImage.onclick = openProductLightbox;
+                showProductMedia(productMediaIndex);
             }
 
             productLightboxClose?.addEventListener('click', closeProductLightbox);

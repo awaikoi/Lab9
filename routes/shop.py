@@ -38,10 +38,15 @@ def product(product_id):
     if item is None:
         abort(404)
 
+    media_url = models.get_primary_product_media_url(product_id)
     image_url = (
-        f'/products/{product_id}/image'
-        if item['image_data']
-        else item['image']
+        media_url
+        if media_url
+        else (
+            f'/products/{product_id}/image'
+            if item['image_data']
+            else (item['image'] or None)
+        )
     )
     similar = []
     for row in models.get_similar_products(product_id):

@@ -44,6 +44,24 @@ def test_primary_media_is_used_as_product_image_url(client):
     assert after["image_url"] == f"/api/v1/product-media/{second['id']}"
 
 
+def test_product_page_prefers_primary_media(client, guest_client):
+    product = client.post(
+        "/api/v1/products",
+        json={"name": "Медіа товар", "price": 100, "stock": 2},
+    ).get_json()
+    first = client.post(
+        f"/api/v1/products/{product['id']}/media",
+        data={"image_file": (BytesIO(PNG_HEADER + b"first"), "first.png")},
+        content_type="multipart/form-data",
+    ).get_json()
+
+    response = guest_client.get(f"/product/{product['id']}")
+
+    assert response.status_code == 200
+    assert f'/api/v1/product-media/{first["id"]}'.encode() in response.data
+    assert "Зображення товару відсутнє".encode() not in response.data
+
+
 def test_admin_can_upload_primary_switch_and_delete_media(client, guest_client):
     product = client.post(
         "/api/v1/products",
