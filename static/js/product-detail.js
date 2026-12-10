@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 image.alt = '';
                 image.loading = 'lazy';
                 image.className =
-                    'h-full w-full rounded-md object-cover';
+                    'h-full w-full rounded-md object-contain';
 
                 button.append(image);
                 button.addEventListener('click', () => {

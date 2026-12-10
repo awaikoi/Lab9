@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image.decoding = 'async';
 
         image.className =
-            'h-52 w-full rounded-xl bg-[#C8B4C4] object-cover';
+            'h-52 w-full rounded-xl bg-[#EBDFE7] p-2 object-contain';
 
         if (!product.image_url) {
             image.classList.add('hidden');

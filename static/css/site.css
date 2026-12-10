@@ -183,7 +183,6 @@ textarea {
 
 .product-card:hover img {
     filter: saturate(1.08);
-    transform: scale(1.035);
 }
 
 #productPrimaryImage {
